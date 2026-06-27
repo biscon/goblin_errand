@@ -118,14 +118,14 @@ The game may include optional `node`-based syntax or logic checks if Node is ava
       "id": "phase_04",
       "title": "Adventurers, Stealth, And Dungeon Mischief",
       "type": "phase",
-      "status": "Not Started"
+      "status": "In Progress"
     },
     {
       "id": "phase_04a",
       "title": "Add Adventurer Patrol AI",
       "type": "pass",
       "parent": "phase_04",
-      "status": "Not Started"
+      "status": "Completed"
     },
     {
       "id": "phase_04b",
@@ -198,8 +198,8 @@ The game may include optional `node`-based syntax or logic checks if Node is ava
 | Phase 3: Errands And Interactable Props              | Completed   | 2026-06-27 | Phase 3A and Phase 3B completed.                                 |
 | Phase 3A: Add Prop Interaction And Carrying          | Completed   | 2026-06-27 | Added prop definitions/state, pickup/drop/use/delivery interactions, carried/ground prop rendering, and prompts. Checks: `bash scripts/check.sh`, `node --check src/props.js`, `git diff --check`, `git diff --stat`, `git status --short`. No manual browser verification performed. Source code changed. |
 | Phase 3B: Add Errand Task System                     | Completed   | 2026-06-27 | Added task manager with 7 errand templates, active errand HUD, completion counter, recent-task repeat avoidance, boss delivery completion, drop-in-area completion, and a prop revision guard so newly assigned errands do not complete from stale prop placement. Checks: `bash scripts/check.sh`, `node tests/taskLogic.test.mjs`, `node --check src/tasks.js`, `node --check src/game.js`, `node --check src/props.js`, `git diff --check`, `git diff --stat`, `git status --short`. No manual browser verification performed. Source code changed; runtime behavior now assigns and completes errands while preserving prop pickup/drop. |
-| Phase 4: Adventurers, Stealth, And Dungeon Mischief  | Not Started |      | Parent phase.                                                    |
-| Phase 4A: Add Adventurer Patrol AI                   | Not Started |      | Adds simple hostile NPC patrols.                                 |
+| Phase 4: Adventurers, Stealth, And Dungeon Mischief  | In Progress | 2026-06-27 | Phase 4A completed; Phase 4B and Phase 4C remain.                |
+| Phase 4A: Add Adventurer Patrol AI                   | Completed   | 2026-06-27 | Added four patrolling adventurers: fighter, cleric, bard, and thief. They move directly between safe open-tile waypoints, wait briefly at each point, and advance if blocked. Checks: `bash scripts/check.sh`, `node --check src/adventurers.js`, `node --check src/game.js`, `node --check src/render.js`, `git diff --check`, `git diff --stat`, `git status --short`. No manual browser verification performed. Source code changed; adventurers do not detect or catch the player yet. |
 | Phase 4B: Add Detection, Hiding, And Player Failure  | Not Started |      | Adds stealth failure conditions and hiding spots.                |
 | Phase 4C: Add Traps And Throwing Mischief            | Not Started |      | Adds throwable objects and traps for emergent comedy.            |
 | Phase 5: Scoring, Game Flow, And UI                  | Not Started |      | Parent phase.                                                    |

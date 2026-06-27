@@ -69,6 +69,12 @@ export function renderProps(ctx, propState, camera = { x: 0, y: 0 }) {
   }
 }
 
+export function renderAdventurers(ctx, adventurerState, camera = { x: 0, y: 0 }) {
+  for (const adventurer of adventurerState.adventurers) {
+    drawAdventurer(ctx, adventurer, camera);
+  }
+}
+
 function drawTile(ctx, tile, tx, ty) {
   const x = tx * TILE_SIZE;
   const y = ty * TILE_SIZE;
@@ -193,6 +199,46 @@ function drawProp(ctx, prop, camera) {
     ctx.fillStyle = "#78a858";
     ctx.fillRect(x - 3, y - prop.radius - 8, 6, 6);
   }
+
+  ctx.restore();
+}
+
+function drawAdventurer(ctx, adventurer, camera) {
+  const x = Math.round(adventurer.x - camera.x);
+  const y = Math.round(adventurer.y - camera.y);
+  const lookX = adventurer.facingX * 9;
+  const lookY = adventurer.facingY * 9;
+
+  ctx.save();
+
+  ctx.fillStyle = "rgba(0, 0, 0, 0.34)";
+  ctx.beginPath();
+  ctx.ellipse(x, y + 10, adventurer.radius + 5, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = adventurer.color;
+  ctx.strokeStyle = "#18131a";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, y, adventurer.radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#f6eedc";
+  ctx.beginPath();
+  ctx.arc(x + lookX, y + lookY, 3, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#18131a";
+  ctx.font = "700 10px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(adventurer.label[0], x, y);
+
+  ctx.fillStyle = "#f6eedc";
+  ctx.font = "600 10px system-ui, sans-serif";
+  ctx.textBaseline = "bottom";
+  ctx.fillText(adventurer.label, x, y - adventurer.radius - 5);
 
   ctx.restore();
 }

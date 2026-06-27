@@ -5,6 +5,7 @@ import {
   FIXED_TIMESTEP_MS,
   MAX_FRAME_DELTA_MS,
 } from "./constants.js";
+import { createAdventurerState, updateAdventurers } from "./adventurers.js";
 import { MAP_HEIGHT_TILES, MAP_WIDTH_TILES } from "./mapData.js";
 import { createCamera, createPlayer, playerTile, updateCamera, updatePlayer } from "./player.js";
 import {
@@ -15,7 +16,7 @@ import {
   updateCarriedProp,
   useHeldProp,
 } from "./props.js";
-import { renderDungeon, renderPlayer, renderProps } from "./render.js";
+import { renderAdventurers, renderDungeon, renderPlayer, renderProps } from "./render.js";
 import { createTaskState, taskTargetPosition, updateTaskState } from "./tasks.js";
 import { defaultWorld } from "./world.js";
 
@@ -35,6 +36,7 @@ export class Game {
     this.camera = createCamera(this.world, this.player, CANVAS_WIDTH, CANVAS_HEIGHT);
     this.propState = createPropState(this.world);
     this.taskState = createTaskState({ propState: this.propState });
+    this.adventurerState = createAdventurerState(this.world);
 
     if (!this.context) {
       throw new Error("Canvas 2D context is unavailable.");
@@ -69,6 +71,7 @@ export class Game {
     this.updateCount += 1;
     this.lastInputSnapshot = inputSnapshot;
     updatePlayer(this.player, inputSnapshot, this.world, deltaMs);
+    updateAdventurers(this.adventurerState, this.world, deltaMs);
     updateCarriedProp(this.propState, this.player);
 
     if (inputSnapshot.wasPressed("interact")) {
@@ -94,6 +97,7 @@ export class Game {
     ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     renderDungeon(ctx, this.world, this.camera);
     renderProps(ctx, this.propState, this.camera);
+    renderAdventurers(ctx, this.adventurerState, this.camera);
     renderPlayer(ctx, this.player, this.camera);
     this.drawMapLabel(ctx);
     this.drawTaskPanel(ctx);
