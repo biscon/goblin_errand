@@ -58,7 +58,7 @@ The game may include optional `node`-based syntax or logic checks if Node is ava
       "id": "phase_01",
       "title": "Project Skeleton And Game Loop",
       "type": "phase",
-      "status": "In Progress"
+      "status": "Completed"
     },
     {
       "id": "phase_01a",
@@ -72,7 +72,7 @@ The game may include optional `node`-based syntax or logic checks if Node is ava
       "title": "Add Fixed Timestep Loop And Input Snapshot",
       "type": "pass",
       "parent": "phase_01",
-      "status": "Not Started"
+      "status": "Completed"
     },
     {
       "id": "phase_02",
@@ -189,9 +189,9 @@ The game may include optional `node`-based syntax or logic checks if Node is ava
 
 | Phase / Pass                                         | Status      | Date | Notes                                                            |
 | ---------------------------------------------------- | ----------- | ---- | ---------------------------------------------------------------- |
-| Phase 1: Project Skeleton And Game Loop              | In Progress | 2026-06-27 | Phase 1A completed; Phase 1B remains pending.                    |
+| Phase 1: Project Skeleton And Game Loop              | Completed   | 2026-06-27 | Phase 1A and Phase 1B completed.                                 |
 | Phase 1A: Create Browser Game Scaffold               | Completed   | 2026-06-27 | Created static canvas scaffold. Checks: `git diff --check`, `bash scripts/check.sh`, `git status --short`. |
-| Phase 1B: Add Fixed Timestep Loop And Input Snapshot | Not Started |      | Adds stable update loop and input handling.                      |
+| Phase 1B: Add Fixed Timestep Loop And Input Snapshot | Completed   | 2026-06-27 | Added accumulator-based 60 Hz fixed timestep loop and keyboard input snapshots with held/pressed actions. Checks: `git diff --check`, `bash scripts/check.sh`, `git diff --stat`, `git status --short`. No manual browser verification performed. Source code changed. |
 | Phase 2: Dungeon World And Player Movement           | Not Started |      | Parent phase.                                                    |
 | Phase 2A: Add Tile Dungeon Rendering And Collision   | Not Started |      | Creates one small dungeon map with walls/floors.                 |
 | Phase 2B: Add Goblin Player Movement And Camera      | Not Started |      | Adds controllable goblin and viewport behavior.                  |

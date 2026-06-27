@@ -1,5 +1,7 @@
 export const CANVAS_WIDTH = 960;
 export const CANVAS_HEIGHT = 540;
+export const FIXED_TIMESTEP_MS = 1000 / 60;
+export const MAX_FRAME_DELTA_MS = 250;
 
 export const COLORS = {
   background: "#1d1921",
