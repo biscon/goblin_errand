@@ -10,15 +10,12 @@ const TILE_COLORS = {
   [TILE_TYPES.propSpawn]: COLORS.floor,
 };
 
-export function renderDungeon(ctx, world) {
+export function renderDungeon(ctx, world, camera = { x: 0, y: 0 }) {
   ctx.fillStyle = COLORS.background;
   ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-  const offsetX = Math.floor((CANVAS_WIDTH - world.width) / 2);
-  const offsetY = Math.floor((CANVAS_HEIGHT - world.height) / 2);
-
   ctx.save();
-  ctx.translate(offsetX, offsetY);
+  ctx.translate(-Math.floor(camera.x), -Math.floor(camera.y));
 
   for (let ty = 0; ty < world.heightTiles; ty += 1) {
     for (let tx = 0; tx < world.widthTiles; tx += 1) {
@@ -27,6 +24,42 @@ export function renderDungeon(ctx, world) {
   }
 
   drawMarkers(ctx, world);
+  ctx.restore();
+}
+
+export function renderPlayer(ctx, player, camera = { x: 0, y: 0 }) {
+  const x = Math.round(player.x - camera.x);
+  const y = Math.round(player.y - camera.y);
+
+  ctx.save();
+
+  ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
+  ctx.beginPath();
+  ctx.ellipse(x, y + 9, 13, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#75b84a";
+  ctx.beginPath();
+  ctx.arc(x, y, player.radius, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#5e963a";
+  ctx.fillRect(x - 8, y - 13, 6, 8);
+  ctx.fillRect(x + 2, y - 13, 6, 8);
+
+  const eyeX = Math.sign(player.facingX) * 3;
+  const eyeY = Math.max(-2, Math.min(3, player.facingY * 3));
+  ctx.fillStyle = "#101014";
+  ctx.fillRect(x - 5 + eyeX, y - 3 + eyeY, 3, 3);
+  ctx.fillRect(x + 3 + eyeX, y - 3 + eyeY, 3, 3);
+
+  ctx.strokeStyle = "#e7f0bf";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + player.facingX * 15, y + player.facingY * 15);
+  ctx.stroke();
+
   ctx.restore();
 }
 

@@ -6,7 +6,8 @@ import {
   MAX_FRAME_DELTA_MS,
 } from "./constants.js";
 import { MAP_HEIGHT_TILES, MAP_WIDTH_TILES } from "./mapData.js";
-import { renderDungeon } from "./render.js";
+import { createCamera, createPlayer, playerTile, updateCamera, updatePlayer } from "./player.js";
+import { renderDungeon, renderPlayer } from "./render.js";
 import { defaultWorld } from "./world.js";
 
 export class Game {
@@ -21,6 +22,8 @@ export class Game {
     this.updateCount = 0;
     this.lastInputSnapshot = null;
     this.world = defaultWorld;
+    this.player = createPlayer(this.world);
+    this.camera = createCamera(this.world, this.player, CANVAS_WIDTH, CANVAS_HEIGHT);
 
     if (!this.context) {
       throw new Error("Canvas 2D context is unavailable.");
@@ -54,13 +57,16 @@ export class Game {
     this.elapsedMs += deltaMs;
     this.updateCount += 1;
     this.lastInputSnapshot = inputSnapshot;
+    updatePlayer(this.player, inputSnapshot, this.world, deltaMs);
+    updateCamera(this.camera, this.world, this.player, CANVAS_WIDTH, CANVAS_HEIGHT);
   }
 
   draw(alpha = 0) {
     const ctx = this.context;
 
     ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-    renderDungeon(ctx, this.world);
+    renderDungeon(ctx, this.world, this.camera);
+    renderPlayer(ctx, this.player, this.camera);
     this.drawMapLabel(ctx);
     this.drawDebugInput(ctx, alpha);
   }
@@ -83,6 +89,7 @@ export class Game {
     const held = snapshot?.downList().join(", ") || "none";
     const pressed = snapshot?.pressedList().join(", ") || "none";
     const movement = snapshot?.movementVector() || { x: 0, y: 0 };
+    const tile = playerTile(this.player);
 
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
@@ -92,7 +99,7 @@ export class Game {
     ctx.fillStyle = COLORS.text;
     ctx.font = "500 16px system-ui, sans-serif";
     ctx.fillText(`Fixed update: 60 Hz | Updates: ${this.updateCount}`, 40, CANVAS_HEIGHT - 100);
-    ctx.fillText(`Held: ${held}`, 40, CANVAS_HEIGHT - 76);
+    ctx.fillText(`Goblin tile: ${tile.tx}, ${tile.ty} | Held: ${held}`, 40, CANVAS_HEIGHT - 76);
     ctx.fillText(`Pressed: ${pressed}`, 40, CANVAS_HEIGHT - 52);
     ctx.fillText(
       `Move vector: ${movement.x.toFixed(2)}, ${movement.y.toFixed(2)} | Draw alpha: ${alpha.toFixed(2)}`,
