@@ -70,8 +70,20 @@ export class Game {
     this.elapsedMs += deltaMs;
     this.updateCount += 1;
     this.lastInputSnapshot = inputSnapshot;
+
+    if (this.adventurerState.caught) {
+      return;
+    }
+
     updatePlayer(this.player, inputSnapshot, this.world, deltaMs);
-    updateAdventurers(this.adventurerState, this.world, deltaMs);
+    updateAdventurers(
+      this.adventurerState,
+      this.world,
+      deltaMs,
+      this.player,
+      inputSnapshot,
+      this.propState,
+    );
     updateCarriedProp(this.propState, this.player);
 
     if (inputSnapshot.wasPressed("interact")) {
@@ -101,8 +113,10 @@ export class Game {
     renderPlayer(ctx, this.player, this.camera);
     this.drawMapLabel(ctx);
     this.drawTaskPanel(ctx);
+    this.drawStealthPanel(ctx);
     this.drawInteractionPrompt(ctx);
     this.drawDebugInput(ctx, alpha);
+    this.drawCaughtOverlay(ctx);
   }
 
   drawMapLabel(ctx) {
@@ -163,6 +177,55 @@ export class Game {
     ctx.fillText(message, CANVAS_WIDTH / 2, CANVAS_HEIGHT - 124);
   }
 
+  drawStealthPanel(ctx) {
+    const state = this.adventurerState;
+    const panelX = 24;
+    const panelY = 108;
+    const alertRatio = Math.min(1, state.alertMs / 900);
+    const label = stealthLabel(state);
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = COLORS.shadow;
+    ctx.fillRect(panelX, panelY, 236, 82);
+
+    ctx.fillStyle = label.color;
+    ctx.font = "700 16px system-ui, sans-serif";
+    ctx.fillText(label.text, panelX + 14, panelY + 12);
+
+    ctx.fillStyle = "rgba(246, 238, 220, 0.22)";
+    ctx.fillRect(panelX + 14, panelY + 42, 208, 10);
+    ctx.fillStyle = label.color;
+    ctx.fillRect(panelX + 14, panelY + 42, 208 * alertRatio, 10);
+
+    ctx.fillStyle = COLORS.moss;
+    ctx.font = "500 13px system-ui, sans-serif";
+    ctx.fillText(stealthDetail(state), panelX + 14, panelY + 60);
+  }
+
+  drawCaughtOverlay(ctx) {
+    if (!this.adventurerState.caught) {
+      return;
+    }
+
+    ctx.fillStyle = "rgba(24, 19, 26, 0.72)";
+    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#d96f45";
+    ctx.font = "800 46px system-ui, sans-serif";
+    ctx.fillText("Caught by adventurers", CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 - 28);
+
+    ctx.fillStyle = COLORS.text;
+    ctx.font = "600 18px system-ui, sans-serif";
+    ctx.fillText(
+      "The boss marks your stealth review as 'audible from space'.",
+      CANVAS_WIDTH / 2,
+      CANVAS_HEIGHT / 2 + 24,
+    );
+  }
+
   drawTaskPanel(ctx) {
     const task = this.taskState.activeTask;
     const target = taskTargetPosition(task, this.world);
@@ -199,6 +262,46 @@ export class Game {
     const barkLines = wrapCanvasText(ctx, this.taskState.bark, maxTextWidth, 2);
     drawTextLines(ctx, barkLines, textX, detailY, 17);
   }
+}
+
+function stealthLabel(state) {
+  if (state.caught) {
+    return { text: "CAUGHT", color: "#d96f45" };
+  }
+
+  if (state.status === "hidden") {
+    return { text: "HIDDEN", color: COLORS.moss };
+  }
+
+  if (state.status === "danger") {
+    return { text: `DANGER: ${state.spottedBy?.label ?? "Adventurer"}`, color: "#d96f45" };
+  }
+
+  if (state.status === "spotted") {
+    return { text: `SPOTTED: ${state.spottedBy?.label ?? "Adventurer"}`, color: COLORS.torch };
+  }
+
+  return { text: "SNEAKY", color: COLORS.text };
+}
+
+function stealthDetail(state) {
+  if (state.caught) {
+    return "Run ended.";
+  }
+
+  if (state.status === "hidden") {
+    return "Hideout shadows active.";
+  }
+
+  if (state.status === "danger") {
+    return "Alert almost full.";
+  }
+
+  if (state.status === "spotted") {
+    return "Breaking sight will cool alert.";
+  }
+
+  return "No adventurer has a clear look.";
 }
 
 function wrapCanvasText(ctx, text, maxWidth, maxLines) {

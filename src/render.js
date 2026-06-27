@@ -71,6 +71,10 @@ export function renderProps(ctx, propState, camera = { x: 0, y: 0 }) {
 
 export function renderAdventurers(ctx, adventurerState, camera = { x: 0, y: 0 }) {
   for (const adventurer of adventurerState.adventurers) {
+    drawDetectionCone(ctx, adventurer, camera);
+  }
+
+  for (const adventurer of adventurerState.adventurers) {
     drawAdventurer(ctx, adventurer, camera);
   }
 }
@@ -203,6 +207,32 @@ function drawProp(ctx, prop, camera) {
   ctx.restore();
 }
 
+function drawDetectionCone(ctx, adventurer, camera) {
+  const x = Math.round(adventurer.x - camera.x);
+  const y = Math.round(adventurer.y - camera.y);
+  const facingAngle = Math.atan2(adventurer.facingY, adventurer.facingX);
+  const halfFov = adventurer.detectionFovRadians / 2;
+
+  ctx.save();
+  ctx.fillStyle = adventurer.seesPlayer ? "rgba(217, 111, 69, 0.28)" : "rgba(239, 179, 76, 0.13)";
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.arc(
+    x,
+    y,
+    adventurer.detectionRadius,
+    facingAngle - halfFov,
+    facingAngle + halfFov,
+  );
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = adventurer.seesPlayer ? "rgba(217, 111, 69, 0.8)" : "rgba(239, 179, 76, 0.24)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawAdventurer(ctx, adventurer, camera) {
   const x = Math.round(adventurer.x - camera.x);
   const y = Math.round(adventurer.y - camera.y);
@@ -235,7 +265,7 @@ function drawAdventurer(ctx, adventurer, camera) {
   ctx.textBaseline = "middle";
   ctx.fillText(adventurer.label[0], x, y);
 
-  ctx.fillStyle = "#f6eedc";
+  ctx.fillStyle = adventurer.seesPlayer ? "#d96f45" : "#f6eedc";
   ctx.font = "600 10px system-ui, sans-serif";
   ctx.textBaseline = "bottom";
   ctx.fillText(adventurer.label, x, y - adventurer.radius - 5);

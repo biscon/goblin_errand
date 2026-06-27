@@ -3,6 +3,7 @@ import { DUNGEON_MAP, MAP_WIDTH_TILES } from "../src/mapData.js";
 import {
   circleIntersectsSolid,
   defaultWorld,
+  hasLineOfSight,
   isSolidTile,
   tileToWorldCenter,
   worldToTile,
@@ -32,5 +33,13 @@ assert.equal(circleIntersectsSolid(wallCenter.x, wallCenter.y, 10), true);
 const nearWall = tileToWorldCenter(1, 1);
 assert.equal(circleIntersectsSolid(nearWall.x - 11, nearWall.y, 4), false);
 assert.equal(circleIntersectsSolid(nearWall.x - 11, nearWall.y, 8), true);
+
+const clearStart = tileToWorldCenter(1, 1);
+const clearEnd = tileToWorldCenter(5, 1);
+assert.equal(hasLineOfSight(clearStart.x, clearStart.y, clearEnd.x, clearEnd.y), true);
+
+const blockedStart = tileToWorldCenter(10, 1);
+const blockedEnd = tileToWorldCenter(12, 1);
+assert.equal(hasLineOfSight(blockedStart.x, blockedStart.y, blockedEnd.x, blockedEnd.y), false);
 
 console.log("collision tests passed");

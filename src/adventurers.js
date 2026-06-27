@@ -1,6 +1,15 @@
+import { TILE_TYPES } from "./mapData.js";
+import { heldProp } from "./props.js";
+
 export const ADVENTURER_RADIUS = 11;
+export const DETECTION_RADIUS = 118;
+export const DETECTION_FOV_RADIANS = Math.PI * 0.68;
+export const ALERT_GRACE_MS = 900;
 
 const DEFAULT_WAIT_MS = 520;
+const SUSPICIOUS_DETECTION_BONUS = 38;
+const ALERT_DECAY_MS = 420;
+const FOV_COSINE = Math.cos(DETECTION_FOV_RADIANS / 2);
 
 const ADVENTURER_DEFINITIONS = [
   {
@@ -56,12 +65,22 @@ const ADVENTURER_DEFINITIONS = [
 export function createAdventurerState(world) {
   return {
     adventurers: ADVENTURER_DEFINITIONS.map((definition) => createAdventurer(definition, world)),
+    alertMs: 0,
+    spottedBy: null,
+    status: "safe",
+    caught: false,
+    hidden: false,
+    danger: false,
   };
 }
 
-export function updateAdventurers(adventurerState, world, deltaMs) {
+export function updateAdventurers(adventurerState, world, deltaMs, player = null, inputSnapshot = null, propState = null) {
   for (const adventurer of adventurerState.adventurers) {
     updateAdventurer(adventurer, world, deltaMs);
+  }
+
+  if (player && inputSnapshot && propState) {
+    updateDetection(adventurerState, world, player, inputSnapshot, propState, deltaMs);
   }
 }
 
@@ -88,10 +107,52 @@ function createAdventurer(definition, world) {
     facingX: 0,
     facingY: 1,
     state: "waiting",
+    detectionRadius: DETECTION_RADIUS,
+    detectionFovRadians: DETECTION_FOV_RADIANS,
+    seesPlayer: false,
     waitTimerMs: DEFAULT_WAIT_MS,
     waypointIndex: 1 % waypoints.length,
     waypoints,
   };
+}
+
+export function updateDetection(adventurerState, world, player, inputSnapshot, propState, deltaMs) {
+  if (adventurerState.caught) {
+    adventurerState.status = "caught";
+    return adventurerState;
+  }
+
+  const hidden = isPlayerHidden(world, player, inputSnapshot);
+  const suspicious = isPlayerSuspicious(propState);
+  const seenBy = hidden ? null : firstSpottingAdventurer(adventurerState.adventurers, world, player, suspicious);
+
+  for (const adventurer of adventurerState.adventurers) {
+    adventurer.seesPlayer = adventurer === seenBy;
+  }
+
+  if (seenBy) {
+    adventurerState.alertMs = Math.min(ALERT_GRACE_MS, adventurerState.alertMs + deltaMs);
+    adventurerState.spottedBy = seenBy;
+  } else {
+    adventurerState.alertMs = Math.max(0, adventurerState.alertMs - deltaMs * 0.65);
+    adventurerState.spottedBy = null;
+  }
+
+  adventurerState.hidden = hidden;
+  adventurerState.danger = adventurerState.alertMs > ALERT_DECAY_MS;
+
+  if (adventurerState.alertMs >= ALERT_GRACE_MS) {
+    adventurerState.caught = true;
+    adventurerState.status = "caught";
+  } else if (hidden) {
+    adventurerState.status = "hidden";
+  } else if (seenBy) {
+    adventurerState.status = adventurerState.danger ? "danger" : "spotted";
+  } else {
+    adventurerState.status = "safe";
+  }
+
+  return adventurerState;
 }
 
 function updateAdventurer(adventurer, world, deltaMs) {
@@ -136,4 +197,45 @@ function advanceWaypoint(adventurer, waitMs) {
   adventurer.waypointIndex = (adventurer.waypointIndex + 1) % adventurer.waypoints.length;
   adventurer.waitTimerMs = waitMs;
   adventurer.state = "waiting";
+}
+
+function firstSpottingAdventurer(adventurers, world, player, suspicious) {
+  for (const adventurer of adventurers) {
+    if (canSeePlayer(adventurer, world, player, suspicious)) {
+      return adventurer;
+    }
+  }
+
+  return null;
+}
+
+function canSeePlayer(adventurer, world, player, suspicious) {
+  const dx = player.x - adventurer.x;
+  const dy = player.y - adventurer.y;
+  const distance = Math.hypot(dx, dy);
+  const detectionRadius = adventurer.detectionRadius + (suspicious ? SUSPICIOUS_DETECTION_BONUS : 0);
+
+  if (distance > detectionRadius || distance === 0) {
+    return false;
+  }
+
+  const directionX = dx / distance;
+  const directionY = dy / distance;
+  const facingDot = directionX * adventurer.facingX + directionY * adventurer.facingY;
+
+  if (facingDot < FOV_COSINE) {
+    return false;
+  }
+
+  return world.hasLineOfSight(adventurer.x, adventurer.y, player.x, player.y);
+}
+
+function isPlayerHidden(world, player, inputSnapshot) {
+  const tile = world.worldToTile(player.x, player.y);
+  return inputSnapshot.isDown("sneak") && world.tileAt(tile.tx, tile.ty) === TILE_TYPES.hiding;
+}
+
+function isPlayerSuspicious(propState) {
+  const prop = heldProp(propState);
+  return Boolean(prop?.tags.some((tag) => tag === "suspicious" || tag === "shiny"));
 }

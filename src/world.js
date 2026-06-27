@@ -72,6 +72,29 @@ export class World {
 
     return markers;
   }
+
+  hasLineOfSight(fromX, fromY, toX, toY, stepSize = TILE_SIZE / 3) {
+    const dx = toX - fromX;
+    const dy = toY - fromY;
+    const distance = Math.hypot(dx, dy);
+
+    if (distance === 0) {
+      return true;
+    }
+
+    const steps = Math.max(1, Math.ceil(distance / stepSize));
+
+    for (let step = 1; step < steps; step += 1) {
+      const ratio = step / steps;
+      const tile = this.worldToTile(fromX + dx * ratio, fromY + dy * ratio);
+
+      if (this.isSolidTile(tile.tx, tile.ty)) {
+        return false;
+      }
+    }
+
+    return true;
+  }
 }
 
 export function isSolidTile(tx, ty) {
@@ -88,6 +111,10 @@ export function tileToWorldCenter(tx, ty) {
 
 export function circleIntersectsSolid(x, y, radius) {
   return defaultWorld.circleIntersectsSolid(x, y, radius);
+}
+
+export function hasLineOfSight(fromX, fromY, toX, toY, stepSize) {
+  return defaultWorld.hasLineOfSight(fromX, fromY, toX, toY, stepSize);
 }
 
 export function circleIntersectsTile(x, y, radius, tx, ty) {
