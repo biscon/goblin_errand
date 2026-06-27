@@ -20,6 +20,13 @@ import {
 import { renderAdventurers, renderDungeon, renderPlayer, renderProps, renderTraps } from "./render.js";
 import { createTaskState, taskTargetPosition, updateTaskState } from "./tasks.js";
 import { createTrapState, updateTraps } from "./traps.js";
+import {
+  RUN_DURATION_MS,
+  buildPerformanceReview,
+  createRunStats,
+  formatRunTime,
+  scoreRun,
+} from "./ui.js";
 import { defaultWorld } from "./world.js";
 
 export class Game {
@@ -40,6 +47,15 @@ export class Game {
     this.taskState = createTaskState({ propState: this.propState });
     this.adventurerState = createAdventurerState(this.world);
     this.trapState = createTrapState(this.world);
+    this.runState = {
+      durationMs: RUN_DURATION_MS,
+      remainingMs: RUN_DURATION_MS,
+      ended: false,
+      endReason: null,
+      propsThrown: 0,
+      stats: null,
+      review: null,
+    };
 
     if (!this.context) {
       throw new Error("Canvas 2D context is unavailable.");
@@ -74,7 +90,14 @@ export class Game {
     this.updateCount += 1;
     this.lastInputSnapshot = inputSnapshot;
 
-    if (this.adventurerState.caught) {
+    if (this.runState.ended) {
+      return;
+    }
+
+    this.runState.remainingMs = Math.max(0, this.runState.remainingMs - deltaMs);
+
+    if (this.runState.remainingMs <= 0) {
+      this.endRun("time");
       return;
     }
 
@@ -87,6 +110,12 @@ export class Game {
       inputSnapshot,
       this.propState,
     );
+
+    if (this.adventurerState.caught) {
+      this.endRun("caught");
+      return;
+    }
+
     updateCarriedProp(this.propState, this.player);
     updateThrownProps(this.propState, this.world, deltaMs, this.adventurerState);
     updateTraps(this.trapState, this.adventurerState, deltaMs);
@@ -100,7 +129,9 @@ export class Game {
     }
 
     if (inputSnapshot.wasPressed("use")) {
-      throwHeldProp(this.propState, this.player);
+      if (throwHeldProp(this.propState, this.player)) {
+        this.runState.propsThrown += 1;
+      }
     }
 
     const taskResult = updateTaskState(this.taskState, this.propState, this.world);
@@ -110,6 +141,23 @@ export class Game {
     }
 
     updateCamera(this.camera, this.world, this.player, CANVAS_WIDTH, CANVAS_HEIGHT);
+  }
+
+  endRun(reason) {
+    if (this.runState.ended) {
+      return;
+    }
+
+    this.runState.ended = true;
+    this.runState.endReason = reason;
+    this.runState.stats = createRunStats({
+      taskState: this.taskState,
+      adventurerState: this.adventurerState,
+      propsThrown: this.runState.propsThrown,
+      propState: this.propState,
+      remainingMs: this.runState.remainingMs,
+    });
+    this.runState.review = buildPerformanceReview(this.runState.stats, reason);
   }
 
   draw(alpha = 0) {
@@ -122,11 +170,12 @@ export class Game {
     renderAdventurers(ctx, this.adventurerState, this.camera);
     renderPlayer(ctx, this.player, this.camera);
     this.drawMapLabel(ctx);
+    this.drawRunPanel(ctx);
     this.drawTaskPanel(ctx);
     this.drawStealthPanel(ctx);
     this.drawInteractionPrompt(ctx);
     this.drawDebugInput(ctx, alpha);
-    this.drawCaughtOverlay(ctx);
+    this.drawReviewOverlay(ctx);
   }
 
   drawMapLabel(ctx) {
@@ -164,6 +213,40 @@ export class Game {
       `Input held: ${held} | Move: ${movement.x.toFixed(2)}, ${movement.y.toFixed(2)} | Alpha: ${alpha.toFixed(2)}`,
       40,
       CANVAS_HEIGHT - 28,
+    );
+  }
+
+  drawRunPanel(ctx) {
+    const panelX = 414;
+    const panelY = 20;
+    const panelWidth = 136;
+    const stats = createRunStats({
+      taskState: this.taskState,
+      adventurerState: this.adventurerState,
+      propsThrown: this.runState.propsThrown,
+      propState: this.propState,
+      remainingMs: this.runState.remainingMs,
+    });
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = COLORS.shadow;
+    ctx.fillRect(panelX, panelY, panelWidth, 74);
+
+    ctx.fillStyle = this.runState.remainingMs <= 30000 ? "#d96f45" : COLORS.torch;
+    ctx.font = "800 19px system-ui, sans-serif";
+    ctx.fillText(formatRunTime(this.runState.remainingMs), panelX + 14, panelY + 12);
+
+    ctx.fillStyle = COLORS.text;
+    ctx.font = "700 13px system-ui, sans-serif";
+    ctx.fillText(`Score ${scoreRun(stats)}`, panelX + 14, panelY + 38);
+
+    ctx.fillStyle = COLORS.moss;
+    ctx.font = "500 12px system-ui, sans-serif";
+    ctx.fillText(
+      `Spotted ${stats.timesSpotted}  Throws ${stats.propsThrown}`,
+      panelX + 14,
+      panelY + 56,
     );
   }
 
@@ -214,27 +297,66 @@ export class Game {
     ctx.fillText(`Inconvenienced: ${state.inconveniencedCount}`, panelX + 14, panelY + 80);
   }
 
-  drawCaughtOverlay(ctx) {
-    if (!this.adventurerState.caught) {
+  drawReviewOverlay(ctx) {
+    if (!this.runState.ended || !this.runState.review || !this.runState.stats) {
       return;
     }
+
+    const stats = this.runState.stats;
+    const review = this.runState.review;
+    const panelX = CANVAS_WIDTH / 2 - 250;
+    const panelY = 78;
+    const lineX = panelX + 38;
+    let lineY = panelY + 140;
 
     ctx.fillStyle = "rgba(24, 19, 26, 0.72)";
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
+    ctx.fillStyle = "#18131a";
+    ctx.fillRect(panelX, panelY, 500, 384);
+    ctx.strokeStyle = COLORS.torch;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(panelX + 1.5, panelY + 1.5, 497, 381);
+
     ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "#d96f45";
-    ctx.font = "800 46px system-ui, sans-serif";
-    ctx.fillText("Caught by adventurers", CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 - 28);
+    ctx.textBaseline = "top";
+    ctx.fillStyle = COLORS.torch;
+    ctx.font = "800 34px system-ui, sans-serif";
+    ctx.fillText("Performance Review", CANVAS_WIDTH / 2, panelY + 28);
 
     ctx.fillStyle = COLORS.text;
-    ctx.font = "600 18px system-ui, sans-serif";
-    ctx.fillText(
-      "The boss marks your stealth review as 'audible from space'.",
-      CANVAS_WIDTH / 2,
-      CANVAS_HEIGHT / 2 + 24,
-    );
+    ctx.font = "700 20px system-ui, sans-serif";
+    ctx.fillText(review.reasonLabel, CANVAS_WIDTH / 2, panelY + 74);
+
+    ctx.fillStyle = COLORS.moss;
+    ctx.font = "800 24px system-ui, sans-serif";
+    ctx.fillText(`${review.rank} | ${review.score} pts`, CANVAS_WIDTH / 2, panelY + 104);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = COLORS.text;
+    ctx.font = "600 16px system-ui, sans-serif";
+    const statLines = [
+      `Errands completed: ${stats.errandsCompleted}`,
+      `Adventurers inconvenienced: ${stats.adventurersInconvenienced}`,
+      `Times spotted: ${stats.timesSpotted}`,
+      `Props thrown: ${stats.propsThrown}`,
+      `Suspicious sandwich mistakes: ${stats.suspiciousSandwichMistakes}`,
+    ];
+
+    for (const line of statLines) {
+      ctx.fillText(line, lineX, lineY);
+      lineY += 24;
+    }
+
+    ctx.fillStyle = COLORS.moss;
+    ctx.font = "600 15px system-ui, sans-serif";
+    const commentLines = wrapCanvasText(ctx, review.comment, 424, 2);
+    drawTextLines(ctx, commentLines, lineX, lineY + 10, 20);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = COLORS.text;
+    ctx.font = "600 15px system-ui, sans-serif";
+    ctx.fillText("Restart controls arrive in the next paperwork pass.", CANVAS_WIDTH / 2, panelY + 344);
   }
 
   drawTaskPanel(ctx) {

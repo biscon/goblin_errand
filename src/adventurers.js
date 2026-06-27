@@ -73,6 +73,7 @@ export function createAdventurerState(world) {
     hidden: false,
     danger: false,
     inconveniencedCount: 0,
+    timesSpotted: 0,
   };
 }
 
@@ -141,12 +142,17 @@ export function updateDetection(adventurerState, world, player, inputSnapshot, p
   const hidden = isPlayerHidden(world, player, inputSnapshot);
   const suspicious = isPlayerSuspicious(propState);
   const seenBy = hidden ? null : firstSpottingAdventurer(adventurerState.adventurers, world, player, suspicious);
+  const wasSeen = adventurerState.spottedBy !== null;
 
   for (const adventurer of adventurerState.adventurers) {
     adventurer.seesPlayer = adventurer === seenBy;
   }
 
   if (seenBy) {
+    if (!wasSeen) {
+      adventurerState.timesSpotted += 1;
+    }
+
     adventurerState.alertMs = Math.min(ALERT_GRACE_MS, adventurerState.alertMs + deltaMs);
     adventurerState.spottedBy = seenBy;
   } else {
