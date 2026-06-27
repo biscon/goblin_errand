@@ -78,14 +78,14 @@ The game may include optional `node`-based syntax or logic checks if Node is ava
       "id": "phase_02",
       "title": "Dungeon World And Player Movement",
       "type": "phase",
-      "status": "Not Started"
+      "status": "In Progress"
     },
     {
       "id": "phase_02a",
       "title": "Add Tile Dungeon Rendering And Collision",
       "type": "pass",
       "parent": "phase_02",
-      "status": "Not Started"
+      "status": "Completed"
     },
     {
       "id": "phase_02b",
@@ -192,8 +192,8 @@ The game may include optional `node`-based syntax or logic checks if Node is ava
 | Phase 1: Project Skeleton And Game Loop              | Completed   | 2026-06-27 | Phase 1A and Phase 1B completed.                                 |
 | Phase 1A: Create Browser Game Scaffold               | Completed   | 2026-06-27 | Created static canvas scaffold. Checks: `git diff --check`, `bash scripts/check.sh`, `git status --short`. |
 | Phase 1B: Add Fixed Timestep Loop And Input Snapshot | Completed   | 2026-06-27 | Added accumulator-based 60 Hz fixed timestep loop and keyboard input snapshots with held/pressed actions. Checks: `git diff --check`, `bash scripts/check.sh`, `git diff --stat`, `git status --short`. No manual browser verification performed. Source code changed. |
-| Phase 2: Dungeon World And Player Movement           | Not Started |      | Parent phase.                                                    |
-| Phase 2A: Add Tile Dungeon Rendering And Collision   | Not Started |      | Creates one small dungeon map with walls/floors.                 |
+| Phase 2: Dungeon World And Player Movement           | In Progress | 2026-06-27 | Phase 2A completed; Phase 2B pending.                            |
+| Phase 2A: Add Tile Dungeon Rendering And Collision   | Completed   | 2026-06-27 | Added 24x15 character-grid dungeon rendering plus pure tile/circle collision helpers. Checks: `bash scripts/check.sh`, `node tests/collision.test.mjs`, `git diff --check`, `git diff --stat`, `git status --short`. No manual browser verification performed. Source code changed. |
 | Phase 2B: Add Goblin Player Movement And Camera      | Not Started |      | Adds controllable goblin and viewport behavior.                  |
 | Phase 3: Errands And Interactable Props              | Not Started |      | Parent phase.                                                    |
 | Phase 3A: Add Prop Interaction And Carrying          | Not Started |      | Adds pickup/drop/use behavior for props.                         |

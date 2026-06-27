@@ -5,6 +5,9 @@ import {
   FIXED_TIMESTEP_MS,
   MAX_FRAME_DELTA_MS,
 } from "./constants.js";
+import { MAP_HEIGHT_TILES, MAP_WIDTH_TILES } from "./mapData.js";
+import { renderDungeon } from "./render.js";
+import { defaultWorld } from "./world.js";
 
 export class Game {
   constructor(canvas, input) {
@@ -17,6 +20,7 @@ export class Game {
     this.elapsedMs = 0;
     this.updateCount = 0;
     this.lastInputSnapshot = null;
+    this.world = defaultWorld;
 
     if (!this.context) {
       throw new Error("Canvas 2D context is unavailable.");
@@ -56,45 +60,22 @@ export class Game {
     const ctx = this.context;
 
     ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-    this.drawDungeonBackdrop(ctx);
-    this.drawTitle(ctx);
+    renderDungeon(ctx, this.world);
+    this.drawMapLabel(ctx);
     this.drawDebugInput(ctx, alpha);
   }
 
-  drawDungeonBackdrop(ctx) {
-    ctx.fillStyle = COLORS.background;
-    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-
-    ctx.fillStyle = COLORS.floor;
-    ctx.fillRect(72, 64, CANVAS_WIDTH - 144, CANVAS_HEIGHT - 128);
-
-    ctx.strokeStyle = COLORS.wall;
-    ctx.lineWidth = 18;
-    ctx.strokeRect(72, 64, CANVAS_WIDTH - 144, CANVAS_HEIGHT - 128);
-
-    ctx.fillStyle = COLORS.moss;
-    ctx.fillRect(126, 112, 112, 12);
-    ctx.fillRect(682, 392, 154, 12);
-
-    ctx.fillStyle = COLORS.torch;
-    ctx.fillRect(104, 248, 16, 44);
-    ctx.fillRect(840, 248, 16, 44);
-  }
-
-  drawTitle(ctx) {
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-
+  drawMapLabel(ctx) {
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
     ctx.fillStyle = COLORS.shadow;
-    ctx.fillRect(260, 190, 440, 160);
-
+    ctx.fillRect(24, 20, 380, 74);
     ctx.fillStyle = COLORS.text;
-    ctx.font = "700 44px system-ui, sans-serif";
-    ctx.fillText("Goblin Errand Goblin", CANVAS_WIDTH / 2, 248);
-
+    ctx.font = "700 22px system-ui, sans-serif";
+    ctx.fillText("Goblin Errand Goblin", 40, 34);
     ctx.fillStyle = COLORS.moss;
-    ctx.font = "500 22px system-ui, sans-serif";
-    ctx.fillText("Scaffold loaded. Errands pending.", CANVAS_WIDTH / 2, 300);
+    ctx.font = "500 16px system-ui, sans-serif";
+    ctx.fillText(`${MAP_WIDTH_TILES} x ${MAP_HEIGHT_TILES} dungeon grid`, 40, 64);
   }
 
   drawDebugInput(ctx, alpha) {
