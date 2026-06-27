@@ -145,7 +145,7 @@ The game may include optional `node`-based syntax or logic checks if Node is ava
       "id": "phase_05",
       "title": "Scoring, Game Flow, And UI",
       "type": "phase",
-      "status": "In Progress"
+      "status": "Completed"
     },
     {
       "id": "phase_05a",
@@ -159,7 +159,7 @@ The game may include optional `node`-based syntax or logic checks if Node is ava
       "title": "Add Start Screen, Pause, Restart, And Help",
       "type": "pass",
       "parent": "phase_05",
-      "status": "Not Started"
+      "status": "Completed"
     },
     {
       "id": "phase_06",
@@ -202,9 +202,9 @@ The game may include optional `node`-based syntax or logic checks if Node is ava
 | Phase 4A: Add Adventurer Patrol AI                   | Completed   | 2026-06-27 | Added four patrolling adventurers: fighter, cleric, bard, and thief. They move directly between safe open-tile waypoints, wait briefly at each point, and advance if blocked. Checks: `bash scripts/check.sh`, `node --check src/adventurers.js`, `node --check src/game.js`, `node --check src/render.js`, `git diff --check`, `git diff --stat`, `git status --short`. No manual browser verification performed. Source code changed; adventurers do not detect or catch the player yet. |
 | Phase 4B: Add Detection, Hiding, And Player Failure  | Completed   | 2026-06-27 | Added adventurer FOV/radius detection with wall-blocked line of sight, suspicious/shiny carried-item detection bonus, mossy hiding tiles that protect the player while sneaking, alert grace buildup/decay, caught failure freeze, detection cones, and hidden/spotted/danger/caught HUD feedback. Checks: `bash scripts/check.sh`, `node --check src/adventurers.js`, `node --check src/game.js`, `node --check src/render.js`, `node --check src/world.js`, `node tests/taskLogic.test.mjs`, `node tests/collision.test.mjs`, `git diff --check`, `git diff --stat`, `git status --short`. No manual browser verification performed. Source code changed; runtime behavior now ends the run when alert completes. |
 | Phase 4C: Add Traps And Throwing Mischief            | Completed   | 2026-06-27 | Added Space-to-throw held props with wall stops and adventurer bonks, three map trap effects (spike trap, chandelier, slime puddle), adventurer stun/slow timers, trap/pro projectile rendering, and an adventurers-inconvenienced counter for later scoring. Checks: `bash scripts/check.sh`, `node --check src/adventurers.js`, `node --check src/game.js`, `node --check src/props.js`, `node --check src/render.js`, `node --check src/traps.js`, `node tests/taskLogic.test.mjs`, `git diff --check`, `git diff --stat`, `git status --short`. No manual browser verification performed. Source code changed; pickup/drop, errands, and detection/failure behavior remain intact with added stun/slow interruptions. |
-| Phase 5: Scoring, Game Flow, And UI                  | In Progress | 2026-06-27 | Phase 5A completed; Phase 5B remains.                            |
+| Phase 5: Scoring, Game Flow, And UI                  | Completed   | 2026-06-27 | Phase 5A and Phase 5B completed.                                 |
 | Phase 5A: Add Timer, Score, And Performance Review   | Completed   | 2026-06-27 | Added 3-minute run timer, live score HUD, end-of-run performance review, score/rank/comment calculations, props-thrown tracking, times-spotted tracking, suspicious sandwich mistake stat, and run-ending on timer expiry or caught state. Checks: `bash scripts/check.sh`, `node --check src/game.js`, `node --check src/adventurers.js`, `node --check src/ui.js`, `node tests/taskLogic.test.mjs`, `git diff --check`, `git diff --stat`, `git status --short`. No manual browser verification performed. Source code changed; restart remains for Phase 5B. |
-| Phase 5B: Add Start Screen, Pause, Restart, And Help | Not Started |      | Adds complete game flow.                                         |
+| Phase 5B: Add Start Screen, Pause, Restart, And Help | Completed   | 2026-06-27 | Added title, playing, paused, and performance review game states; Enter/Space start flow; Escape pause/resume that stops timer/gameplay updates; R restart from review with clean player, props, tasks, adventurers, traps, stats, score, and timer state; and compact controls help in-game plus README controls. Checks: `bash scripts/check.sh`, `node --check src/game.js`, `node --check src/input.js`, `node --check src/ui.js`, `node tests/taskLogic.test.mjs`, `git diff --check`, `git diff --stat`, `git status --short`. No manual browser verification performed. Source code changed; runtime behavior now starts at a title screen and supports pause/restart flow. |
 | Phase 6: Jam Polish And Final Packaging              | Not Started |      | Parent phase.                                                    |
 | Phase 6A: Add Visual Polish And Juice                | Not Started |      | Adds animation, particles, text barks, and presentation polish.  |
 | Phase 6B: Add README And Final Smoke Pass            | Not Started |      | Adds usage docs and final verification.                          |

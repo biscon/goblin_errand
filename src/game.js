@@ -29,6 +29,13 @@ import {
 } from "./ui.js";
 import { defaultWorld } from "./world.js";
 
+const GAME_STATES = {
+  title: "title",
+  playing: "playing",
+  paused: "paused",
+  performanceReview: "performance_review",
+};
+
 export class Game {
   constructor(canvas, input) {
     this.canvas = canvas;
@@ -41,6 +48,16 @@ export class Game {
     this.updateCount = 0;
     this.lastInputSnapshot = null;
     this.world = defaultWorld;
+    this.gameState = GAME_STATES.title;
+
+    if (!this.context) {
+      throw new Error("Canvas 2D context is unavailable.");
+    }
+
+    this.resetRun();
+  }
+
+  resetRun() {
     this.player = createPlayer(this.world);
     this.camera = createCamera(this.world, this.player, CANVAS_WIDTH, CANVAS_HEIGHT);
     this.propState = createPropState(this.world);
@@ -56,10 +73,6 @@ export class Game {
       stats: null,
       review: null,
     };
-
-    if (!this.context) {
-      throw new Error("Canvas 2D context is unavailable.");
-    }
   }
 
   start() {
@@ -90,7 +103,34 @@ export class Game {
     this.updateCount += 1;
     this.lastInputSnapshot = inputSnapshot;
 
-    if (this.runState.ended) {
+    if (this.gameState === GAME_STATES.title) {
+      if (inputSnapshot.wasPressed("start") || inputSnapshot.wasPressed("use")) {
+        this.resetRun();
+        this.gameState = GAME_STATES.playing;
+      }
+
+      return;
+    }
+
+    if (this.gameState === GAME_STATES.paused) {
+      if (inputSnapshot.wasPressed("pause")) {
+        this.gameState = GAME_STATES.playing;
+      }
+
+      return;
+    }
+
+    if (this.gameState === GAME_STATES.performanceReview) {
+      if (inputSnapshot.wasPressed("restart")) {
+        this.resetRun();
+        this.gameState = GAME_STATES.playing;
+      }
+
+      return;
+    }
+
+    if (inputSnapshot.wasPressed("pause")) {
+      this.gameState = GAME_STATES.paused;
       return;
     }
 
@@ -158,6 +198,7 @@ export class Game {
       remainingMs: this.runState.remainingMs,
     });
     this.runState.review = buildPerformanceReview(this.runState.stats, reason);
+    this.gameState = GAME_STATES.performanceReview;
   }
 
   draw(alpha = 0) {
@@ -169,13 +210,99 @@ export class Game {
     renderProps(ctx, this.propState, this.camera);
     renderAdventurers(ctx, this.adventurerState, this.camera);
     renderPlayer(ctx, this.player, this.camera);
+
+    if (this.gameState === GAME_STATES.title) {
+      this.drawTitleOverlay(ctx);
+      return;
+    }
+
     this.drawMapLabel(ctx);
     this.drawRunPanel(ctx);
     this.drawTaskPanel(ctx);
     this.drawStealthPanel(ctx);
     this.drawInteractionPrompt(ctx);
+    this.drawHelpPanel(ctx);
     this.drawDebugInput(ctx, alpha);
-    this.drawReviewOverlay(ctx);
+
+    if (this.gameState === GAME_STATES.paused) {
+      this.drawPauseOverlay(ctx);
+    } else if (this.gameState === GAME_STATES.performanceReview) {
+      this.drawReviewOverlay(ctx);
+    }
+  }
+
+  drawTitleOverlay(ctx) {
+    const panelX = CANVAS_WIDTH / 2 - 292;
+    const panelY = 56;
+    const textX = panelX + 36;
+
+    ctx.fillStyle = "rgba(24, 19, 26, 0.78)";
+    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+    ctx.fillStyle = "#18131a";
+    ctx.fillRect(panelX, panelY, 584, 404);
+    ctx.strokeStyle = COLORS.torch;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(panelX + 1.5, panelY + 1.5, 581, 401);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = COLORS.torch;
+    ctx.font = "800 42px system-ui, sans-serif";
+    ctx.fillText("Goblin Errand Goblin", CANVAS_WIDTH / 2, panelY + 34);
+
+    ctx.fillStyle = COLORS.text;
+    ctx.font = "700 19px system-ui, sans-serif";
+    ctx.fillText("Do unpaid dungeon chores while heroes ruin the workplace.", CANVAS_WIDTH / 2, panelY + 92);
+
+    ctx.textAlign = "left";
+    ctx.font = "600 16px system-ui, sans-serif";
+    const premiseLines = [
+      "The boss keeps assigning errands. Grab props, deliver the right junk,",
+      "hide in mossy corners, and make adventurers regret entering the dungeon.",
+    ];
+    drawTextLines(ctx, premiseLines, textX, panelY + 132, 22);
+
+    ctx.fillStyle = COLORS.moss;
+    const controlLines = [
+      "Move: WASD or Arrow Keys",
+      "Interact / pick up / drop: E",
+      "Throw held item: Space",
+      "Sneak: Shift",
+      "Pause: Escape",
+      "Restart after review: R",
+    ];
+    drawTextLines(ctx, controlLines, textX, panelY + 204, 24);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = COLORS.text;
+    ctx.font = "800 18px system-ui, sans-serif";
+    ctx.fillText("Press Enter or Space to start", CANVAS_WIDTH / 2, panelY + 352);
+  }
+
+  drawPauseOverlay(ctx) {
+    ctx.fillStyle = "rgba(24, 19, 26, 0.64)";
+    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+    ctx.fillStyle = "#18131a";
+    ctx.fillRect(CANVAS_WIDTH / 2 - 190, CANVAS_HEIGHT / 2 - 82, 380, 164);
+    ctx.strokeStyle = COLORS.torch;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(CANVAS_WIDTH / 2 - 188.5, CANVAS_HEIGHT / 2 - 80.5, 377, 161);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = COLORS.torch;
+    ctx.font = "800 32px system-ui, sans-serif";
+    ctx.fillText("Paused", CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 - 52);
+
+    ctx.fillStyle = COLORS.text;
+    ctx.font = "600 16px system-ui, sans-serif";
+    ctx.fillText("Escape resumes the errand shift.", CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 - 4);
+
+    ctx.fillStyle = COLORS.moss;
+    ctx.font = "500 14px system-ui, sans-serif";
+    ctx.fillText("Timer, patrols, traps, and thrown props are stopped.", CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 28);
   }
 
   drawMapLabel(ctx) {
@@ -250,6 +377,26 @@ export class Game {
     );
   }
 
+  drawHelpPanel(ctx) {
+    const panelX = CANVAS_WIDTH - 238;
+    const panelY = CANVAS_HEIGHT - 124;
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = COLORS.shadow;
+    ctx.fillRect(panelX, panelY, 214, 96);
+
+    ctx.fillStyle = COLORS.text;
+    ctx.font = "700 13px system-ui, sans-serif";
+    ctx.fillText("Controls", panelX + 12, panelY + 10);
+
+    ctx.fillStyle = COLORS.moss;
+    ctx.font = "500 12px system-ui, sans-serif";
+    ctx.fillText("WASD/Arrows move  |  Shift sneak", panelX + 12, panelY + 31);
+    ctx.fillText("E interact/drop  |  Space throw", panelX + 12, panelY + 51);
+    ctx.fillText("Escape pause", panelX + 12, panelY + 71);
+  }
+
   drawInteractionPrompt(ctx) {
     const prompt = interactionPrompt(this.propState, this.player, this.world);
     const message = this.propState.message;
@@ -298,7 +445,7 @@ export class Game {
   }
 
   drawReviewOverlay(ctx) {
-    if (!this.runState.ended || !this.runState.review || !this.runState.stats) {
+    if (this.gameState !== GAME_STATES.performanceReview || !this.runState.review || !this.runState.stats) {
       return;
     }
 
@@ -356,7 +503,7 @@ export class Game {
     ctx.textAlign = "center";
     ctx.fillStyle = COLORS.text;
     ctx.font = "600 15px system-ui, sans-serif";
-    ctx.fillText("Restart controls arrive in the next paperwork pass.", CANVAS_WIDTH / 2, panelY + 344);
+    ctx.fillText("Press R to restart with a clean dungeon shift.", CANVAS_WIDTH / 2, panelY + 344);
   }
 
   drawTaskPanel(ctx) {

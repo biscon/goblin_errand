@@ -9,6 +9,7 @@ const KEY_ACTIONS = new Map([
   ["ArrowRight", "moveRight"],
   ["KeyE", "interact"],
   ["Space", "use"],
+  ["Enter", "start"],
   ["ShiftLeft", "sneak"],
   ["ShiftRight", "sneak"],
   ["Escape", "pause"],
