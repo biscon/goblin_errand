@@ -17,7 +17,14 @@ import {
   updateCarriedProp,
   updateThrownProps,
 } from "./props.js";
-import { renderAdventurers, renderDungeon, renderPlayer, renderProps, renderTraps } from "./render.js";
+import {
+  renderAdventurers,
+  renderDungeon,
+  renderPlayer,
+  renderPolish,
+  renderProps,
+  renderTraps,
+} from "./render.js";
 import { createTaskState, taskTargetPosition, updateTaskState } from "./tasks.js";
 import { createTrapState, updateTraps } from "./traps.js";
 import {
@@ -35,6 +42,15 @@ const GAME_STATES = {
   paused: "paused",
   performanceReview: "performance_review",
 };
+
+const FLOATING_BARKS = [
+  "NOTHING HERE!",
+  "UNIONIZE LATER!",
+  "WRONG SKULL!",
+  "MANAGEMENT MATERIAL!",
+];
+
+const MAX_PARTICLES = 72;
 
 export class Game {
   constructor(canvas, input) {
@@ -64,6 +80,7 @@ export class Game {
     this.taskState = createTaskState({ propState: this.propState });
     this.adventurerState = createAdventurerState(this.world);
     this.trapState = createTrapState(this.world);
+    this.polishState = createPolishState();
     this.runState = {
       durationMs: RUN_DURATION_MS,
       remainingMs: RUN_DURATION_MS,
@@ -142,6 +159,7 @@ export class Game {
     }
 
     updatePlayer(this.player, inputSnapshot, this.world, deltaMs);
+    const spottedBeforeUpdate = this.adventurerState.spottedBy !== null;
     updateAdventurers(
       this.adventurerState,
       this.world,
@@ -150,6 +168,7 @@ export class Game {
       inputSnapshot,
       this.propState,
     );
+    this.captureNewSpotting(spottedBeforeUpdate);
 
     if (this.adventurerState.caught) {
       this.endRun("caught");
@@ -157,8 +176,13 @@ export class Game {
     }
 
     updateCarriedProp(this.propState, this.player);
+    const thrownBeforeUpdate = activeThrownProps(this.propState);
+    const trapPulseBeforeUpdate = new Map(this.trapState.traps.map((trap) => [trap.id, trap.pulseMs]));
+
     updateThrownProps(this.propState, this.world, deltaMs, this.adventurerState);
     updateTraps(this.trapState, this.adventurerState, deltaMs);
+    this.captureThrowImpacts(thrownBeforeUpdate);
+    this.captureTrapTriggers(trapPulseBeforeUpdate);
 
     if (this.trapState.message) {
       this.propState.message = this.trapState.message;
@@ -178,9 +202,11 @@ export class Game {
 
     if (taskResult.completed) {
       this.propState.message = taskResult.bark;
+      this.addFloatingText(nextBark(this.polishState), this.player.x, this.player.y - 26, COLORS.torch);
     }
 
     updateCamera(this.camera, this.world, this.player, CANVAS_WIDTH, CANVAS_HEIGHT);
+    updatePolish(this.polishState, deltaMs);
   }
 
   endRun(reason) {
@@ -205,11 +231,16 @@ export class Game {
     const ctx = this.context;
 
     ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+    ctx.save();
+    applyScreenShake(ctx, this.polishState);
     renderDungeon(ctx, this.world, this.camera);
     renderTraps(ctx, this.trapState, this.camera);
     renderProps(ctx, this.propState, this.camera);
-    renderAdventurers(ctx, this.adventurerState, this.camera);
-    renderPlayer(ctx, this.player, this.camera);
+    renderAdventurers(ctx, this.adventurerState, this.camera, this.elapsedMs);
+    renderPlayer(ctx, this.player, this.camera, this.elapsedMs);
+    renderPolish(ctx, this.polishState, this.camera);
+    ctx.restore();
 
     if (this.gameState === GAME_STATES.title) {
       this.drawTitleOverlay(ctx);
@@ -229,6 +260,87 @@ export class Game {
     } else if (this.gameState === GAME_STATES.performanceReview) {
       this.drawReviewOverlay(ctx);
     }
+  }
+
+  captureThrowImpacts(thrownBeforeUpdate) {
+    for (const previous of thrownBeforeUpdate) {
+      const prop = this.propState.props.find((candidate) => candidate.id === previous.id);
+
+      if (!prop || prop.thrown) {
+        continue;
+      }
+
+      this.spawnParticles(prop.x, prop.y, propColorForPolish(prop), 10, 104);
+      this.addFloatingText("bonk", prop.x, prop.y - 18, COLORS.text);
+      this.addShake(110, 2.2);
+    }
+  }
+
+  captureNewSpotting(spottedBeforeUpdate) {
+    if (spottedBeforeUpdate || !this.adventurerState.spottedBy) {
+      return;
+    }
+
+    this.addFloatingText("NOTHING HERE!", this.player.x, this.player.y - 30, "#d96f45");
+    this.addShake(90, 1.6);
+  }
+
+  captureTrapTriggers(trapPulseBeforeUpdate) {
+    for (const trap of this.trapState.traps) {
+      const previousPulseMs = trapPulseBeforeUpdate.get(trap.id) ?? 0;
+
+      if (previousPulseMs > 0 || trap.pulseMs <= 0) {
+        continue;
+      }
+
+      this.spawnParticles(trap.x, trap.y, trap.kind === "slow" ? COLORS.moss : "#d96f45", 16, 136);
+      this.addFloatingText(trap.kind === "slow" ? "slime shift" : "sproing", trap.x, trap.y - 20, COLORS.torch);
+      this.addShake(trap.kind === "slow" ? 140 : 190, trap.kind === "slow" ? 2.5 : 4.5);
+    }
+  }
+
+  spawnParticles(x, y, color, count, lifeMs) {
+    for (let index = 0; index < count; index += 1) {
+      const angle = (Math.PI * 2 * index) / count + this.polishState.particleSeed * 0.9;
+      const speed = 38 + ((index * 17 + this.polishState.particleSeed * 11) % 58);
+
+      this.polishState.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        ageMs: 0,
+        lifeMs,
+        color,
+        size: 2 + (index % 3),
+      });
+      this.polishState.particleSeed += 1;
+    }
+
+    if (this.polishState.particles.length > MAX_PARTICLES) {
+      this.polishState.particles.splice(0, this.polishState.particles.length - MAX_PARTICLES);
+    }
+  }
+
+  addFloatingText(text, x, y, color) {
+    this.polishState.floatingTexts.push({
+      text,
+      x,
+      y,
+      vy: -22,
+      ageMs: 0,
+      lifeMs: 920,
+      color,
+    });
+
+    if (this.polishState.floatingTexts.length > 10) {
+      this.polishState.floatingTexts.shift();
+    }
+  }
+
+  addShake(durationMs, magnitude) {
+    this.polishState.shakeMs = Math.max(this.polishState.shakeMs, durationMs);
+    this.polishState.shakeMagnitude = Math.max(this.polishState.shakeMagnitude, magnitude);
   }
 
   drawTitleOverlay(ctx) {
@@ -619,4 +731,79 @@ function drawTextLines(ctx, lines, x, y, lineHeight) {
   for (let index = 0; index < lines.length; index += 1) {
     ctx.fillText(lines[index], x, y + index * lineHeight);
   }
+}
+
+function createPolishState() {
+  return {
+    particles: [],
+    floatingTexts: [],
+    shakeMs: 0,
+    shakeMagnitude: 0,
+    particleSeed: 1,
+    barkIndex: 0,
+  };
+}
+
+function updatePolish(polishState, deltaMs) {
+  polishState.shakeMs = Math.max(0, polishState.shakeMs - deltaMs);
+
+  if (polishState.shakeMs <= 0) {
+    polishState.shakeMagnitude = 0;
+  }
+
+  for (const particle of polishState.particles) {
+    const seconds = deltaMs / 1000;
+    particle.ageMs += deltaMs;
+    particle.x += particle.vx * seconds;
+    particle.y += particle.vy * seconds;
+    particle.vy += 90 * seconds;
+  }
+
+  for (const text of polishState.floatingTexts) {
+    const seconds = deltaMs / 1000;
+    text.ageMs += deltaMs;
+    text.y += text.vy * seconds;
+  }
+
+  polishState.particles = polishState.particles.filter((particle) => particle.ageMs < particle.lifeMs);
+  polishState.floatingTexts = polishState.floatingTexts.filter((text) => text.ageMs < text.lifeMs);
+}
+
+function activeThrownProps(propState) {
+  return propState.props
+    .filter((prop) => prop.thrown)
+    .map((prop) => ({ id: prop.id, x: prop.x, y: prop.y }));
+}
+
+function applyScreenShake(ctx, polishState) {
+  if (!polishState || polishState.shakeMs <= 0 || polishState.shakeMagnitude <= 0) {
+    return;
+  }
+
+  const phase = polishState.shakeMs * 0.11;
+  const falloff = Math.min(1, polishState.shakeMs / 190);
+  const amount = polishState.shakeMagnitude * falloff;
+  ctx.translate(Math.sin(phase) * amount, Math.cos(phase * 1.37) * amount);
+}
+
+function nextBark(polishState) {
+  const bark = FLOATING_BARKS[polishState.barkIndex % FLOATING_BARKS.length];
+  polishState.barkIndex += 1;
+  return bark;
+}
+
+function propColorForPolish(prop) {
+  if (prop.tags.includes("suspicious")) {
+    return "#b66f5b";
+  }
+
+  if (prop.tags.includes("shiny")) {
+    return COLORS.torch;
+  }
+
+  if (prop.tags.includes("spooky")) {
+    return "#cfc8b5";
+  }
+
+  return COLORS.text;
 }

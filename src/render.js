@@ -4,9 +4,9 @@ import { TILE_SIZE, TILE_TYPES } from "./mapData.js";
 const TILE_COLORS = {
   [TILE_TYPES.floor]: COLORS.floor,
   [TILE_TYPES.wall]: COLORS.wall,
-  [TILE_TYPES.boss]: "#5b3b55",
-  [TILE_TYPES.hiding]: "#2f4f3a",
-  [TILE_TYPES.trap]: "#5a3b32",
+  [TILE_TYPES.boss]: "#68445d",
+  [TILE_TYPES.hiding]: "#315c40",
+  [TILE_TYPES.trap]: "#633e34",
   [TILE_TYPES.propSpawn]: COLORS.floor,
 };
 
@@ -27,9 +27,11 @@ export function renderDungeon(ctx, world, camera = { x: 0, y: 0 }) {
   ctx.restore();
 }
 
-export function renderPlayer(ctx, player, camera = { x: 0, y: 0 }) {
+export function renderPlayer(ctx, player, camera = { x: 0, y: 0 }, elapsedMs = 0) {
   const x = Math.round(player.x - camera.x);
-  const y = Math.round(player.y - camera.y);
+  const bob = player.moving ? Math.sin(elapsedMs * 0.018) * 2 : Math.sin(elapsedMs * 0.006) * 0.6;
+  const y = Math.round(player.y - camera.y + bob);
+  const squash = player.moving ? 1 + Math.sin(elapsedMs * 0.036) * 0.045 : 1;
 
   ctx.save();
 
@@ -38,26 +40,29 @@ export function renderPlayer(ctx, player, camera = { x: 0, y: 0 }) {
   ctx.ellipse(x, y + 9, 13, 6, 0, 0, Math.PI * 2);
   ctx.fill();
 
+  ctx.translate(x, y);
+  ctx.scale(1 + (squash - 1) * 0.4, 1 / squash);
+
   ctx.fillStyle = "#75b84a";
   ctx.beginPath();
-  ctx.arc(x, y, player.radius, 0, Math.PI * 2);
+  ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = "#5e963a";
-  ctx.fillRect(x - 8, y - 13, 6, 8);
-  ctx.fillRect(x + 2, y - 13, 6, 8);
+  ctx.fillRect(-8, -13, 6, 8);
+  ctx.fillRect(2, -13, 6, 8);
 
   const eyeX = Math.sign(player.facingX) * 3;
   const eyeY = Math.max(-2, Math.min(3, player.facingY * 3));
   ctx.fillStyle = "#101014";
-  ctx.fillRect(x - 5 + eyeX, y - 3 + eyeY, 3, 3);
-  ctx.fillRect(x + 3 + eyeX, y - 3 + eyeY, 3, 3);
+  ctx.fillRect(-5 + eyeX, -3 + eyeY, 3, 3);
+  ctx.fillRect(3 + eyeX, -3 + eyeY, 3, 3);
 
   ctx.strokeStyle = "#e7f0bf";
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(x + player.facingX * 15, y + player.facingY * 15);
+  ctx.moveTo(0, 0);
+  ctx.lineTo(player.facingX * 15, player.facingY * 15);
   ctx.stroke();
 
   ctx.restore();
@@ -69,19 +74,55 @@ export function renderProps(ctx, propState, camera = { x: 0, y: 0 }) {
   }
 }
 
-export function renderAdventurers(ctx, adventurerState, camera = { x: 0, y: 0 }) {
+export function renderAdventurers(ctx, adventurerState, camera = { x: 0, y: 0 }, elapsedMs = 0) {
   for (const adventurer of adventurerState.adventurers) {
     drawDetectionCone(ctx, adventurer, camera);
   }
 
   for (const adventurer of adventurerState.adventurers) {
-    drawAdventurer(ctx, adventurer, camera);
+    drawAdventurer(ctx, adventurer, camera, elapsedMs);
   }
 }
 
 export function renderTraps(ctx, trapState, camera = { x: 0, y: 0 }) {
   for (const trap of trapState.traps) {
     drawTrap(ctx, trap, camera);
+  }
+}
+
+export function renderPolish(ctx, polishState, camera = { x: 0, y: 0 }) {
+  if (!polishState) {
+    return;
+  }
+
+  for (const particle of polishState.particles) {
+    const lifeRatio = particle.ageMs / particle.lifeMs;
+    const x = Math.round(particle.x - camera.x);
+    const y = Math.round(particle.y - camera.y);
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - lifeRatio);
+    ctx.fillStyle = particle.color;
+    ctx.fillRect(x - particle.size / 2, y - particle.size / 2, particle.size, particle.size);
+    ctx.restore();
+  }
+
+  for (const text of polishState.floatingTexts) {
+    const lifeRatio = text.ageMs / text.lifeMs;
+    const x = Math.round(text.x - camera.x);
+    const y = Math.round(text.y - camera.y);
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - lifeRatio);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "800 12px system-ui, sans-serif";
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#18131a";
+    ctx.strokeText(text.text, x, y);
+    ctx.fillStyle = text.color;
+    ctx.fillText(text.text, x, y);
+    ctx.restore();
   }
 }
 
@@ -93,13 +134,17 @@ function drawTile(ctx, tile, tx, ty) {
   ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
 
   if (tile !== TILE_TYPES.wall) {
-    ctx.fillStyle = "rgba(255, 255, 255, 0.035)";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.045)";
     ctx.fillRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+    ctx.fillStyle = "rgba(0, 0, 0, 0.08)";
+    ctx.fillRect(x + TILE_SIZE - 4, y + 4, 2, TILE_SIZE - 8);
   }
 
   if (tile === TILE_TYPES.wall) {
-    ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
+    ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
     ctx.fillRect(x, y + TILE_SIZE - 6, TILE_SIZE, 6);
+    ctx.fillStyle = "rgba(246, 238, 220, 0.04)";
+    ctx.fillRect(x + 3, y + 3, TILE_SIZE - 6, 3);
   }
 }
 
@@ -290,9 +335,10 @@ function drawDetectionCone(ctx, adventurer, camera) {
   ctx.restore();
 }
 
-function drawAdventurer(ctx, adventurer, camera) {
+function drawAdventurer(ctx, adventurer, camera, elapsedMs) {
   const x = Math.round(adventurer.x - camera.x);
-  const y = Math.round(adventurer.y - camera.y);
+  const movingBob = adventurer.state === "patrolling" ? Math.sin(elapsedMs * 0.014 + adventurer.x * 0.07) * 1.4 : 0;
+  const y = Math.round(adventurer.y - camera.y + movingBob);
   const lookX = adventurer.facingX * 9;
   const lookY = adventurer.facingY * 9;
 
@@ -327,6 +373,31 @@ function drawAdventurer(ctx, adventurer, camera) {
   ctx.textBaseline = "bottom";
   ctx.fillText(adventurerStatusLabel(adventurer), x, y - adventurer.radius - 5);
 
+  if (adventurer.seesPlayer) {
+    drawAlertMark(ctx, x, y - adventurer.radius - 22, elapsedMs);
+  }
+
+  ctx.restore();
+}
+
+function drawAlertMark(ctx, x, y, elapsedMs) {
+  const hop = Math.sin(elapsedMs * 0.03) * 2;
+
+  ctx.save();
+  ctx.translate(x, y + hop);
+  ctx.fillStyle = "#d96f45";
+  ctx.strokeStyle = "#18131a";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#f6eedc";
+  ctx.font = "900 15px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("!", 0, 1);
   ctx.restore();
 }
 
