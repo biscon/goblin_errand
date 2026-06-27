@@ -79,6 +79,12 @@ export function renderAdventurers(ctx, adventurerState, camera = { x: 0, y: 0 })
   }
 }
 
+export function renderTraps(ctx, trapState, camera = { x: 0, y: 0 }) {
+  for (const trap of trapState.traps) {
+    drawTrap(ctx, trap, camera);
+  }
+}
+
 function drawTile(ctx, tile, tx, ty) {
   const x = tx * TILE_SIZE;
   const y = ty * TILE_SIZE;
@@ -151,6 +157,16 @@ function drawProp(ctx, prop, camera) {
   const y = Math.round(prop.y - camera.y);
 
   ctx.save();
+
+  if (prop.thrown) {
+    ctx.strokeStyle = "rgba(246, 238, 220, 0.42)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x - prop.vx * 0.045, y - prop.vy * 0.045);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+  }
+
   ctx.fillStyle = "rgba(0, 0, 0, 0.26)";
   ctx.beginPath();
   ctx.ellipse(x, y + prop.radius, prop.radius + 3, 4, 0, 0, Math.PI * 2);
@@ -199,6 +215,14 @@ function drawProp(ctx, prop, camera) {
     );
   }
 
+  if (prop.thrown) {
+    ctx.strokeStyle = COLORS.torch;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, prop.radius + 5, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
   if (prop.delivered) {
     ctx.fillStyle = "#78a858";
     ctx.fillRect(x - 3, y - prop.radius - 8, 6, 6);
@@ -207,7 +231,40 @@ function drawProp(ctx, prop, camera) {
   ctx.restore();
 }
 
+function drawTrap(ctx, trap, camera) {
+  const x = Math.round(trap.x - camera.x);
+  const y = Math.round(trap.y - camera.y);
+  const active = trap.cooldownMs <= 0;
+  const pulse = trap.pulseMs > 0;
+
+  ctx.save();
+  ctx.globalAlpha = active ? 1 : 0.44;
+  ctx.fillStyle = pulse ? "rgba(217, 111, 69, 0.34)" : "rgba(239, 179, 76, 0.12)";
+  ctx.strokeStyle = pulse ? "#d96f45" : "#efb34c";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, y, trap.radius + (pulse ? 6 : 0), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#18131a";
+  ctx.font = "800 12px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(trap.kind === "slow" ? "~" : "!", x, y);
+
+  ctx.fillStyle = active ? "#f6eedc" : "#9f9487";
+  ctx.font = "600 10px system-ui, sans-serif";
+  ctx.textBaseline = "top";
+  ctx.fillText(trap.label, x, y + trap.radius + 5);
+  ctx.restore();
+}
+
 function drawDetectionCone(ctx, adventurer, camera) {
+  if (adventurer.stunTimerMs > 0) {
+    return;
+  }
+
   const x = Math.round(adventurer.x - camera.x);
   const y = Math.round(adventurer.y - camera.y);
   const facingAngle = Math.atan2(adventurer.facingY, adventurer.facingX);
@@ -268,9 +325,21 @@ function drawAdventurer(ctx, adventurer, camera) {
   ctx.fillStyle = adventurer.seesPlayer ? "#d96f45" : "#f6eedc";
   ctx.font = "600 10px system-ui, sans-serif";
   ctx.textBaseline = "bottom";
-  ctx.fillText(adventurer.label, x, y - adventurer.radius - 5);
+  ctx.fillText(adventurerStatusLabel(adventurer), x, y - adventurer.radius - 5);
 
   ctx.restore();
+}
+
+function adventurerStatusLabel(adventurer) {
+  if (adventurer.stunTimerMs > 0) {
+    return `${adventurer.label} bonked`;
+  }
+
+  if (adventurer.slowTimerMs > 0) {
+    return `${adventurer.label} slimed`;
+  }
+
+  return adventurer.label;
 }
 
 function propColor(prop) {

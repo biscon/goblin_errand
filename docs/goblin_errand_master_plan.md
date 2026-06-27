@@ -118,7 +118,7 @@ The game may include optional `node`-based syntax or logic checks if Node is ava
       "id": "phase_04",
       "title": "Adventurers, Stealth, And Dungeon Mischief",
       "type": "phase",
-      "status": "In Progress"
+      "status": "Completed"
     },
     {
       "id": "phase_04a",
@@ -139,7 +139,7 @@ The game may include optional `node`-based syntax or logic checks if Node is ava
       "title": "Add Traps And Throwing Mischief",
       "type": "pass",
       "parent": "phase_04",
-      "status": "Not Started"
+      "status": "Completed"
     },
     {
       "id": "phase_05",
@@ -198,10 +198,10 @@ The game may include optional `node`-based syntax or logic checks if Node is ava
 | Phase 3: Errands And Interactable Props              | Completed   | 2026-06-27 | Phase 3A and Phase 3B completed.                                 |
 | Phase 3A: Add Prop Interaction And Carrying          | Completed   | 2026-06-27 | Added prop definitions/state, pickup/drop/use/delivery interactions, carried/ground prop rendering, and prompts. Checks: `bash scripts/check.sh`, `node --check src/props.js`, `git diff --check`, `git diff --stat`, `git status --short`. No manual browser verification performed. Source code changed. |
 | Phase 3B: Add Errand Task System                     | Completed   | 2026-06-27 | Added task manager with 7 errand templates, active errand HUD, completion counter, recent-task repeat avoidance, boss delivery completion, drop-in-area completion, and a prop revision guard so newly assigned errands do not complete from stale prop placement. Checks: `bash scripts/check.sh`, `node tests/taskLogic.test.mjs`, `node --check src/tasks.js`, `node --check src/game.js`, `node --check src/props.js`, `git diff --check`, `git diff --stat`, `git status --short`. No manual browser verification performed. Source code changed; runtime behavior now assigns and completes errands while preserving prop pickup/drop. |
-| Phase 4: Adventurers, Stealth, And Dungeon Mischief  | In Progress | 2026-06-27 | Phase 4A and Phase 4B completed; Phase 4C remains.               |
+| Phase 4: Adventurers, Stealth, And Dungeon Mischief  | Completed   | 2026-06-27 | Phase 4A, Phase 4B, and Phase 4C completed.                      |
 | Phase 4A: Add Adventurer Patrol AI                   | Completed   | 2026-06-27 | Added four patrolling adventurers: fighter, cleric, bard, and thief. They move directly between safe open-tile waypoints, wait briefly at each point, and advance if blocked. Checks: `bash scripts/check.sh`, `node --check src/adventurers.js`, `node --check src/game.js`, `node --check src/render.js`, `git diff --check`, `git diff --stat`, `git status --short`. No manual browser verification performed. Source code changed; adventurers do not detect or catch the player yet. |
 | Phase 4B: Add Detection, Hiding, And Player Failure  | Completed   | 2026-06-27 | Added adventurer FOV/radius detection with wall-blocked line of sight, suspicious/shiny carried-item detection bonus, mossy hiding tiles that protect the player while sneaking, alert grace buildup/decay, caught failure freeze, detection cones, and hidden/spotted/danger/caught HUD feedback. Checks: `bash scripts/check.sh`, `node --check src/adventurers.js`, `node --check src/game.js`, `node --check src/render.js`, `node --check src/world.js`, `node tests/taskLogic.test.mjs`, `node tests/collision.test.mjs`, `git diff --check`, `git diff --stat`, `git status --short`. No manual browser verification performed. Source code changed; runtime behavior now ends the run when alert completes. |
-| Phase 4C: Add Traps And Throwing Mischief            | Not Started |      | Adds throwable objects and traps for emergent comedy.            |
+| Phase 4C: Add Traps And Throwing Mischief            | Completed   | 2026-06-27 | Added Space-to-throw held props with wall stops and adventurer bonks, three map trap effects (spike trap, chandelier, slime puddle), adventurer stun/slow timers, trap/pro projectile rendering, and an adventurers-inconvenienced counter for later scoring. Checks: `bash scripts/check.sh`, `node --check src/adventurers.js`, `node --check src/game.js`, `node --check src/props.js`, `node --check src/render.js`, `node --check src/traps.js`, `node tests/taskLogic.test.mjs`, `git diff --check`, `git diff --stat`, `git status --short`. No manual browser verification performed. Source code changed; pickup/drop, errands, and detection/failure behavior remain intact with added stun/slow interruptions. |
 | Phase 5: Scoring, Game Flow, And UI                  | Not Started |      | Parent phase.                                                    |
 | Phase 5A: Add Timer, Score, And Performance Review   | Not Started |      | Adds run structure and end screen.                               |
 | Phase 5B: Add Start Screen, Pause, Restart, And Help | Not Started |      | Adds complete game flow.                                         |

@@ -10,6 +10,7 @@ const DEFAULT_WAIT_MS = 520;
 const SUSPICIOUS_DETECTION_BONUS = 38;
 const ALERT_DECAY_MS = 420;
 const FOV_COSINE = Math.cos(DETECTION_FOV_RADIANS / 2);
+const SLOW_SPEED_MULTIPLIER = 0.42;
 
 const ADVENTURER_DEFINITIONS = [
   {
@@ -71,6 +72,7 @@ export function createAdventurerState(world) {
     caught: false,
     hidden: false,
     danger: false,
+    inconveniencedCount: 0,
   };
 }
 
@@ -110,10 +112,24 @@ function createAdventurer(definition, world) {
     detectionRadius: DETECTION_RADIUS,
     detectionFovRadians: DETECTION_FOV_RADIANS,
     seesPlayer: false,
+    stunTimerMs: 0,
+    slowTimerMs: 0,
     waitTimerMs: DEFAULT_WAIT_MS,
     waypointIndex: 1 % waypoints.length,
     waypoints,
   };
+}
+
+export function inconvenienceAdventurer(adventurerState, adventurer, kind, durationMs) {
+  if (kind === "slow") {
+    adventurer.slowTimerMs = Math.max(adventurer.slowTimerMs, durationMs);
+  } else {
+    adventurer.stunTimerMs = Math.max(adventurer.stunTimerMs, durationMs);
+  }
+
+  adventurer.waitTimerMs = Math.max(adventurer.waitTimerMs, Math.min(durationMs, 480));
+  adventurer.seesPlayer = false;
+  adventurerState.inconveniencedCount += 1;
 }
 
 export function updateDetection(adventurerState, world, player, inputSnapshot, propState, deltaMs) {
@@ -156,6 +172,14 @@ export function updateDetection(adventurerState, world, player, inputSnapshot, p
 }
 
 function updateAdventurer(adventurer, world, deltaMs) {
+  adventurer.stunTimerMs = Math.max(0, adventurer.stunTimerMs - deltaMs);
+  adventurer.slowTimerMs = Math.max(0, adventurer.slowTimerMs - deltaMs);
+
+  if (adventurer.stunTimerMs > 0) {
+    adventurer.state = "stunned";
+    return;
+  }
+
   if (adventurer.waitTimerMs > 0) {
     adventurer.waitTimerMs = Math.max(0, adventurer.waitTimerMs - deltaMs);
     adventurer.state = "waiting";
@@ -166,7 +190,8 @@ function updateAdventurer(adventurer, world, deltaMs) {
   const dx = target.x - adventurer.x;
   const dy = target.y - adventurer.y;
   const distance = Math.hypot(dx, dy);
-  const stepDistance = adventurer.speed * (deltaMs / 1000);
+  const speedMultiplier = adventurer.slowTimerMs > 0 ? SLOW_SPEED_MULTIPLIER : 1;
+  const stepDistance = adventurer.speed * speedMultiplier * (deltaMs / 1000);
 
   if (distance <= stepDistance) {
     adventurer.x = target.x;
@@ -210,6 +235,10 @@ function firstSpottingAdventurer(adventurers, world, player, suspicious) {
 }
 
 function canSeePlayer(adventurer, world, player, suspicious) {
+  if (adventurer.stunTimerMs > 0) {
+    return false;
+  }
+
   const dx = player.x - adventurer.x;
   const dy = player.y - adventurer.y;
   const distance = Math.hypot(dx, dy);

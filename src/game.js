@@ -13,11 +13,13 @@ import {
   heldProp,
   interactWithProps,
   interactionPrompt,
+  throwHeldProp,
   updateCarriedProp,
-  useHeldProp,
+  updateThrownProps,
 } from "./props.js";
-import { renderAdventurers, renderDungeon, renderPlayer, renderProps } from "./render.js";
+import { renderAdventurers, renderDungeon, renderPlayer, renderProps, renderTraps } from "./render.js";
 import { createTaskState, taskTargetPosition, updateTaskState } from "./tasks.js";
+import { createTrapState, updateTraps } from "./traps.js";
 import { defaultWorld } from "./world.js";
 
 export class Game {
@@ -37,6 +39,7 @@ export class Game {
     this.propState = createPropState(this.world);
     this.taskState = createTaskState({ propState: this.propState });
     this.adventurerState = createAdventurerState(this.world);
+    this.trapState = createTrapState(this.world);
 
     if (!this.context) {
       throw new Error("Canvas 2D context is unavailable.");
@@ -85,13 +88,19 @@ export class Game {
       this.propState,
     );
     updateCarriedProp(this.propState, this.player);
+    updateThrownProps(this.propState, this.world, deltaMs, this.adventurerState);
+    updateTraps(this.trapState, this.adventurerState, deltaMs);
+
+    if (this.trapState.message) {
+      this.propState.message = this.trapState.message;
+    }
 
     if (inputSnapshot.wasPressed("interact")) {
       interactWithProps(this.propState, this.player, this.world);
     }
 
     if (inputSnapshot.wasPressed("use")) {
-      useHeldProp(this.propState);
+      throwHeldProp(this.propState, this.player);
     }
 
     const taskResult = updateTaskState(this.taskState, this.propState, this.world);
@@ -108,6 +117,7 @@ export class Game {
 
     ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     renderDungeon(ctx, this.world, this.camera);
+    renderTraps(ctx, this.trapState, this.camera);
     renderProps(ctx, this.propState, this.camera);
     renderAdventurers(ctx, this.adventurerState, this.camera);
     renderPlayer(ctx, this.player, this.camera);
@@ -187,7 +197,7 @@ export class Game {
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
     ctx.fillStyle = COLORS.shadow;
-    ctx.fillRect(panelX, panelY, 236, 82);
+    ctx.fillRect(panelX, panelY, 250, 104);
 
     ctx.fillStyle = label.color;
     ctx.font = "700 16px system-ui, sans-serif";
@@ -201,6 +211,7 @@ export class Game {
     ctx.fillStyle = COLORS.moss;
     ctx.font = "500 13px system-ui, sans-serif";
     ctx.fillText(stealthDetail(state), panelX + 14, panelY + 60);
+    ctx.fillText(`Inconvenienced: ${state.inconveniencedCount}`, panelX + 14, panelY + 80);
   }
 
   drawCaughtOverlay(ctx) {
