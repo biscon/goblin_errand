@@ -165,7 +165,7 @@ The game may include optional `node`-based syntax or logic checks if Node is ava
       "id": "phase_06",
       "title": "Jam Polish And Final Packaging",
       "type": "phase",
-      "status": "In Progress"
+      "status": "Completed"
     },
     {
       "id": "phase_06a",
@@ -179,7 +179,7 @@ The game may include optional `node`-based syntax or logic checks if Node is ava
       "title": "Add README And Final Smoke Pass",
       "type": "pass",
       "parent": "phase_06",
-      "status": "Not Started"
+      "status": "Completed"
     }
   ]
 }
@@ -205,9 +205,13 @@ The game may include optional `node`-based syntax or logic checks if Node is ava
 | Phase 5: Scoring, Game Flow, And UI                  | Completed   | 2026-06-27 | Phase 5A and Phase 5B completed.                                 |
 | Phase 5A: Add Timer, Score, And Performance Review   | Completed   | 2026-06-27 | Added 3-minute run timer, live score HUD, end-of-run performance review, score/rank/comment calculations, props-thrown tracking, times-spotted tracking, suspicious sandwich mistake stat, and run-ending on timer expiry or caught state. Checks: `bash scripts/check.sh`, `node --check src/game.js`, `node --check src/adventurers.js`, `node --check src/ui.js`, `node tests/taskLogic.test.mjs`, `git diff --check`, `git diff --stat`, `git status --short`. No manual browser verification performed. Source code changed; restart remains for Phase 5B. |
 | Phase 5B: Add Start Screen, Pause, Restart, And Help | Completed   | 2026-06-27 | Added title, playing, paused, and performance review game states; Enter/Space start flow; Escape pause/resume that stops timer/gameplay updates; R restart from review with clean player, props, tasks, adventurers, traps, stats, score, and timer state; and compact controls help in-game plus README controls. Checks: `bash scripts/check.sh`, `node --check src/game.js`, `node --check src/input.js`, `node --check src/ui.js`, `node tests/taskLogic.test.mjs`, `git diff --check`, `git diff --stat`, `git status --short`. No manual browser verification performed. Source code changed; runtime behavior now starts at a title screen and supports pause/restart flow. |
-| Phase 6: Jam Polish And Final Packaging              | In Progress | 2026-06-27 | Phase 6A completed; Phase 6B remains.                            |
+| Phase 6: Jam Polish And Final Packaging              | Completed   | 2026-06-27 | Phase 6A and Phase 6B completed.                                 |
 | Phase 6A: Add Visual Polish And Juice                | Completed   | 2026-06-27 | Added goblin/adventurer bob animation, alert exclamation marks, thrown-object impact particles, trap trigger particles, floating barks, screen shake, and stronger tile presentation. Checks: `bash scripts/check.sh`, `node --check src/main.js`, `node --check src/game.js`, `node --check src/render.js`, `node tests/taskLogic.test.mjs`, `git diff --check`, `git diff --stat`, `git status --short`. Audio intentionally skipped. No manual browser verification performed. Source code changed; gameplay mechanics remain unchanged. |
-| Phase 6B: Add README And Final Smoke Pass            | Not Started |      | Adds usage docs and final verification.                          |
+| Phase 6B: Add README And Final Smoke Pass            | Completed   | 2026-06-27 | Expanded README with premise, requirements, run instructions, controls, gameplay summary, known limitations, and implementation notes. Checks: `bash scripts/check.sh`, `node --check src/main.js`, `node --check src/game.js`, `node tests/taskLogic.test.mjs`, `git diff --check`, `git diff --stat`, `git status --short`. No manual browser verification performed. No source code changed; documentation and plan tracking changed. |
+
+## Completion Notes
+
+All planned non-deferred phases are complete as of 2026-06-27. The game remains a static, no-install HTML5 Canvas project. Final packaging documentation is in `README.md`. Known limitations are documented there; no manual browser smoke test was performed during Phase 6B.
 
 ## Goal And Desired End State
 
