@@ -43,6 +43,7 @@ export function createPropState(world) {
   return {
     props,
     heldPropId: null,
+    revision: 0,
     message: "Press E near junk to pick it up.",
   };
 }
@@ -81,6 +82,7 @@ export function interactWithProps(propState, player, world) {
   nearest.carried = true;
   nearest.delivered = false;
   propState.heldPropId = nearest.id;
+  touchProp(propState, nearest);
   propState.message = `Carrying ${nearest.name}. E drops it, Space uses it.`;
   updateCarriedProp(propState, player);
 }
@@ -94,6 +96,7 @@ export function useHeldProp(propState) {
   }
 
   held.useCount += 1;
+  touchProp(propState, held);
   propState.message = `Used ${held.name}. It feels slightly more important.`;
 }
 
@@ -143,6 +146,7 @@ function dropHeldProp(propState, prop, player, world) {
   prop.y = drop.y;
   prop.carried = false;
   propState.heldPropId = null;
+  touchProp(propState, prop);
   propState.message = `Dropped ${prop.name}.`;
 }
 
@@ -155,6 +159,7 @@ function deliverHeldProp(propState, prop, world) {
   prop.carried = false;
   prop.delivered = true;
   propState.heldPropId = null;
+  touchProp(propState, prop);
   propState.message = `Delivered ${prop.name}. The boss grunts approvingly.`;
 }
 
@@ -179,4 +184,9 @@ function validDropPosition(player, world) {
 function isInBossArea(world, x, y) {
   const tile = world.worldToTile(x, y);
   return world.tileAt(tile.tx, tile.ty) === TILE_TYPES.boss;
+}
+
+function touchProp(propState, prop) {
+  propState.revision += 1;
+  prop.lastChangedRevision = propState.revision;
 }

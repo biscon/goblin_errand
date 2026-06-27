@@ -16,6 +16,7 @@ import {
   useHeldProp,
 } from "./props.js";
 import { renderDungeon, renderPlayer, renderProps } from "./render.js";
+import { createTaskState, taskTargetPosition, updateTaskState } from "./tasks.js";
 import { defaultWorld } from "./world.js";
 
 export class Game {
@@ -33,6 +34,7 @@ export class Game {
     this.player = createPlayer(this.world);
     this.camera = createCamera(this.world, this.player, CANVAS_WIDTH, CANVAS_HEIGHT);
     this.propState = createPropState(this.world);
+    this.taskState = createTaskState({ propState: this.propState });
 
     if (!this.context) {
       throw new Error("Canvas 2D context is unavailable.");
@@ -77,6 +79,12 @@ export class Game {
       useHeldProp(this.propState);
     }
 
+    const taskResult = updateTaskState(this.taskState, this.propState, this.world);
+
+    if (taskResult.completed) {
+      this.propState.message = taskResult.bark;
+    }
+
     updateCamera(this.camera, this.world, this.player, CANVAS_WIDTH, CANVAS_HEIGHT);
   }
 
@@ -88,6 +96,7 @@ export class Game {
     renderProps(ctx, this.propState, this.camera);
     renderPlayer(ctx, this.player, this.camera);
     this.drawMapLabel(ctx);
+    this.drawTaskPanel(ctx);
     this.drawInteractionPrompt(ctx);
     this.drawDebugInput(ctx, alpha);
   }
@@ -148,5 +157,79 @@ export class Game {
     ctx.font = "500 15px system-ui, sans-serif";
     ctx.fillStyle = COLORS.moss;
     ctx.fillText(message, CANVAS_WIDTH / 2, CANVAS_HEIGHT - 124);
+  }
+
+  drawTaskPanel(ctx) {
+    const task = this.taskState.activeTask;
+    const target = taskTargetPosition(task, this.world);
+    const panelX = CANVAS_WIDTH - 398;
+    const textX = panelX + 16;
+    const panelY = 20;
+    const maxTextWidth = 342;
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = COLORS.shadow;
+    ctx.fillRect(panelX, panelY, 374, target ? 126 : 104);
+
+    ctx.fillStyle = COLORS.torch;
+    ctx.font = "700 15px system-ui, sans-serif";
+    ctx.fillText(`Errand ${task.taskNumber} | Completed: ${this.taskState.completedCount}`, textX, 34);
+
+    ctx.fillStyle = COLORS.text;
+    ctx.font = "700 18px system-ui, sans-serif";
+    const taskLines = wrapCanvasText(ctx, task.text, maxTextWidth, 2);
+    drawTextLines(ctx, taskLines, textX, 58, 22);
+
+    ctx.fillStyle = COLORS.moss;
+    ctx.font = "500 14px system-ui, sans-serif";
+    const detailY = 58 + taskLines.length * 22 + 4;
+
+    if (target) {
+      ctx.fillText(`Target: ${task.area.label} (${task.area.tx}, ${task.area.ty})`, textX, detailY);
+      const barkLines = wrapCanvasText(ctx, this.taskState.bark, maxTextWidth, 2);
+      drawTextLines(ctx, barkLines, textX, detailY + 20, 17);
+      return;
+    }
+
+    const barkLines = wrapCanvasText(ctx, this.taskState.bark, maxTextWidth, 2);
+    drawTextLines(ctx, barkLines, textX, detailY, 17);
+  }
+}
+
+function wrapCanvasText(ctx, text, maxWidth, maxLines) {
+  const words = text.split(" ");
+  const lines = [];
+  let line = "";
+
+  for (const word of words) {
+    const candidate = line ? `${line} ${word}` : word;
+
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      line = candidate;
+      continue;
+    }
+
+    if (line) {
+      lines.push(line);
+    }
+
+    line = word;
+
+    if (lines.length === maxLines - 1) {
+      break;
+    }
+  }
+
+  if (line && lines.length < maxLines) {
+    lines.push(line);
+  }
+
+  return lines;
+}
+
+function drawTextLines(ctx, lines, x, y, lineHeight) {
+  for (let index = 0; index < lines.length; index += 1) {
+    ctx.fillText(lines[index], x, y + index * lineHeight);
   }
 }
