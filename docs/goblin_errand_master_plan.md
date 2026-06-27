@@ -98,14 +98,14 @@ The game may include optional `node`-based syntax or logic checks if Node is ava
       "id": "phase_03",
       "title": "Errands And Interactable Props",
       "type": "phase",
-      "status": "Not Started"
+      "status": "In Progress"
     },
     {
       "id": "phase_03a",
       "title": "Add Prop Interaction And Carrying",
       "type": "pass",
       "parent": "phase_03",
-      "status": "Not Started"
+      "status": "Completed"
     },
     {
       "id": "phase_03b",
@@ -195,8 +195,8 @@ The game may include optional `node`-based syntax or logic checks if Node is ava
 | Phase 2: Dungeon World And Player Movement           | Completed   | 2026-06-27 | Phase 2A and Phase 2B completed.                                 |
 | Phase 2A: Add Tile Dungeon Rendering And Collision   | Completed   | 2026-06-27 | Added 24x15 character-grid dungeon rendering plus pure tile/circle collision helpers. Checks: `bash scripts/check.sh`, `node tests/collision.test.mjs`, `git diff --check`, `git diff --stat`, `git status --short`. No manual browser verification performed. Source code changed. |
 | Phase 2B: Add Goblin Player Movement And Camera      | Completed   | 2026-06-27 | Added normalized WASD/arrow movement, X/Y-axis wall collision sliding, a clamped camera, and procedural player rendering with facing indicator. Checks: `bash scripts/check.sh`, `node tests/collision.test.mjs`, `git diff --check`, `git diff --stat`, `git status --short`. No manual browser verification performed. Source code changed. |
-| Phase 3: Errands And Interactable Props              | Not Started |      | Parent phase.                                                    |
-| Phase 3A: Add Prop Interaction And Carrying          | Not Started |      | Adds pickup/drop/use behavior for props.                         |
+| Phase 3: Errands And Interactable Props              | In Progress | 2026-06-27 | Phase 3A completed; Phase 3B remains.                            |
+| Phase 3A: Add Prop Interaction And Carrying          | Completed   | 2026-06-27 | Added prop definitions/state, pickup/drop/use/delivery interactions, carried/ground prop rendering, and prompts. Checks: `bash scripts/check.sh`, `node --check src/props.js`, `git diff --check`, `git diff --stat`, `git status --short`. No manual browser verification performed. Source code changed. |
 | Phase 3B: Add Errand Task System                     | Not Started |      | Adds goblin boss errands and completion rules.                   |
 | Phase 4: Adventurers, Stealth, And Dungeon Mischief  | Not Started |      | Parent phase.                                                    |
 | Phase 4A: Add Adventurer Patrol AI                   | Not Started |      | Adds simple hostile NPC patrols.                                 |

@@ -63,6 +63,12 @@ export function renderPlayer(ctx, player, camera = { x: 0, y: 0 }) {
   ctx.restore();
 }
 
+export function renderProps(ctx, propState, camera = { x: 0, y: 0 }) {
+  for (const prop of propState.props) {
+    drawProp(ctx, prop, camera);
+  }
+}
+
 function drawTile(ctx, tile, tx, ty) {
   const x = tx * TILE_SIZE;
   const y = ty * TILE_SIZE;
@@ -128,4 +134,85 @@ function drawPropSpawns(ctx, world) {
     ctx.arc(marker.x, marker.y, 5, 0, Math.PI * 2);
     ctx.fill();
   }
+}
+
+function drawProp(ctx, prop, camera) {
+  const x = Math.round(prop.x - camera.x);
+  const y = Math.round(prop.y - camera.y);
+
+  ctx.save();
+  ctx.fillStyle = "rgba(0, 0, 0, 0.26)";
+  ctx.beginPath();
+  ctx.ellipse(x, y + prop.radius, prop.radius + 3, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = propColor(prop);
+  ctx.strokeStyle = "#18131a";
+  ctx.lineWidth = 2;
+
+  if (prop.type === "gear") {
+    ctx.beginPath();
+    ctx.arc(x, y + 3, prop.radius, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#f6eedc";
+    ctx.fillRect(x - 5, y + 1, 10, 3);
+  } else if (prop.type === "food") {
+    ctx.fillRect(x - 9, y - 5, 18, 10);
+    ctx.strokeRect(x - 9, y - 5, 18, 10);
+    if (prop.tags.includes("suspicious")) {
+      ctx.fillStyle = "#78a858";
+      ctx.fillRect(x + 2, y - 2, 4, 4);
+    }
+  } else if (prop.type === "tool") {
+    ctx.fillRect(x - 7, y - 7, 14, 15);
+    ctx.strokeRect(x - 7, y - 7, 14, 15);
+    ctx.strokeStyle = "#d0a85f";
+    ctx.beginPath();
+    ctx.arc(x, y - 7, 8, Math.PI, Math.PI * 2);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.arc(x, y, prop.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  if (prop.carried) {
+    ctx.strokeStyle = "#f6eedc";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(
+      x - prop.radius - 4,
+      y - prop.radius - 4,
+      prop.radius * 2 + 8,
+      prop.radius * 2 + 8,
+    );
+  }
+
+  if (prop.delivered) {
+    ctx.fillStyle = "#78a858";
+    ctx.fillRect(x - 3, y - prop.radius - 8, 6, 6);
+  }
+
+  ctx.restore();
+}
+
+function propColor(prop) {
+  if (prop.id === "skull" || prop.id === "bones") {
+    return "#cfc8b5";
+  }
+
+  if (prop.id === "shiny_helmet" || prop.id === "treasure") {
+    return "#efb34c";
+  }
+
+  if (prop.id === "holy_symbol") {
+    return "#d8e6f0";
+  }
+
+  if (prop.id === "bucket") {
+    return "#7f8b91";
+  }
+
+  return prop.tags.includes("suspicious") ? "#b66f5b" : "#d0a85f";
 }
